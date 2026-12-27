@@ -121,7 +121,8 @@ SQLite remains the default:
 
 ```powershell
 cd apps\api
-$env:TASK_GARDEN_DATABASE_URL="sqlite:///C:/dev/task-garden/data/sqlite/task-garden.db"
+New-Item -ItemType Directory -Force ..\..\data\sqlite | Out-Null
+$env:TASK_GARDEN_DATABASE_URL="sqlite:///../../data/sqlite/task-garden.db"
 .\.venv\Scripts\alembic.exe upgrade head
 ```
 

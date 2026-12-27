@@ -1,5 +1,5 @@
-import { useState, type JSX } from "react";
-import { Droplets, Leaf, LockKeyhole, RefreshCw, Sparkles, Sprout } from "lucide-react";
+import { type JSX } from "react";
+import { Leaf, Sprout } from "lucide-react";
 
 import { GardenRenderer } from "../../features/garden/GardenRenderer";
 import { formatDate } from "../../features/tasks/task-utils";
@@ -11,29 +11,6 @@ type GardenScreenProps = {
   onRecompute: () => Promise<void>;
 };
 
-const stagePresentation: Record<string, { eyebrow: string; title: string; copy: string }> = {
-  neglected_desert: {
-    eyebrow: "Quiet beginnings",
-    title: "A new oasis starts here.",
-    copy: "Completed work will bring the first signs of green.",
-  },
-  recovering_plot: {
-    eyebrow: "New growth",
-    title: "The garden is waking up.",
-    copy: "Early restoration is spreading across the west patch.",
-  },
-  healthy_garden: {
-    eyebrow: "Taking root",
-    title: "Your oasis is finding its rhythm.",
-    copy: "Steady follow-through is turning dry ground into lasting growth.",
-  },
-  lush_oasis: {
-    eyebrow: "In full bloom",
-    title: "The garden is thriving.",
-    copy: "Your accumulated work has restored the whole landscape.",
-  },
-};
-
 function humanize(value: string): string {
   return value
     .replace(/_/g, " ")
@@ -41,8 +18,6 @@ function humanize(value: string): string {
 }
 
 export function GardenScreen({ overview, tilesPayload, onRecompute }: GardenScreenProps): JSX.Element {
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
   if (!overview || !tilesPayload) {
     return (
       <section className="workspace garden-workspace">
@@ -54,9 +29,6 @@ export function GardenScreen({ overview, tilesPayload, onRecompute }: GardenScre
     );
   }
 
-  const stage = stagePresentation[overview.state.stage_key] ?? stagePresentation.neglected_desert;
-  const totalTiles = tilesPayload.tiles.length;
-  const restoredTiles = tilesPayload.tiles.filter((tile) => tile.tile_state !== "desert").length;
   const recentEvents = [
     ...overview.recent_recovery_events.map((event) => ({
       id: event.id,
@@ -76,76 +48,9 @@ export function GardenScreen({ overview, tilesPayload, onRecompute }: GardenScre
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 5);
 
-  async function refreshGarden(): Promise<void> {
-    setIsRefreshing(true);
-    try {
-      await onRecompute();
-    } finally {
-      setIsRefreshing(false);
-    }
-  }
-
   return (
     <section className="workspace garden-workspace">
-      <section className="garden-v2-stage">
-        <header className="garden-v2-stage__header">
-          <div>
-            <p className="section-eyebrow">{stage.eyebrow}</p>
-            <h3>{stage.title}</h3>
-            <p>{stage.copy}</p>
-          </div>
-          <button
-            className="garden-refresh-button"
-            type="button"
-            onClick={() => void refreshGarden()}
-            disabled={isRefreshing}
-          >
-            <RefreshCw className={isRefreshing ? "is-spinning" : ""} aria-hidden="true" />
-            {isRefreshing ? "Refreshing" : "Refresh garden"}
-          </button>
-        </header>
-        <GardenRenderer overview={overview} tilesPayload={tilesPayload} />
-      </section>
-
-      <section className="garden-metric-row" aria-label="Garden progress">
-        <article>
-          <span className="garden-metric-row__icon garden-metric-row__icon--growth">
-            <Sparkles aria-hidden="true" />
-          </span>
-          <div>
-            <small>Total XP</small>
-            <strong>{overview.state.total_xp}</strong>
-          </div>
-        </article>
-        <article>
-          <span className="garden-metric-row__icon garden-metric-row__icon--level">
-            <Sprout aria-hidden="true" />
-          </span>
-          <div>
-            <small>Garden level</small>
-            <strong>{overview.state.current_level}</strong>
-          </div>
-        </article>
-        <article>
-          <span className="garden-metric-row__icon garden-metric-row__icon--water">
-            <Droplets aria-hidden="true" />
-          </span>
-          <div>
-            <small>Restored</small>
-            <strong>{restoredTiles} / {totalTiles}</strong>
-          </div>
-        </article>
-        <article>
-          <span className="garden-metric-row__icon garden-metric-row__icon--unlock">
-            <LockKeyhole aria-hidden="true" />
-          </span>
-          <div>
-            <small>Unlocked</small>
-            <strong>{overview.unlocks.length}</strong>
-          </div>
-        </article>
-      </section>
-
+      <GardenRenderer overview={overview} tilesPayload={tilesPayload} onRecompute={onRecompute} />
       <section className="garden-detail-grid">
         <section className="surface-panel garden-zone-panel">
           <div className="garden-section-heading">
@@ -166,7 +71,7 @@ export function GardenScreen({ overview, tilesPayload, onRecompute }: GardenScre
                     <span className="garden-zone-card__icon"><Leaf aria-hidden="true" /></span>
                     <div>
                       <strong>{zone.name}</strong>
-                      <small>{restoredCount === zoneTiles.length ? "Fully restored" : `${restoredCount} of ${zoneTiles.length} growing`}</small>
+                      <small>{zoneTiles.length > 0 && restoredCount === zoneTiles.length ? "Fully restored" : `${restoredCount} of ${zoneTiles.length} growing`}</small>
                     </div>
                     <span>{progress}%</span>
                   </div>
@@ -216,7 +121,7 @@ export function GardenScreen({ overview, tilesPayload, onRecompute }: GardenScre
 
       {overview.unlocks.length > 0 ? (
         <section className="garden-unlock-strip" aria-label="Garden unlocks">
-          <span>In your garden</span>
+          <span>{overview.unlocks.length} unlocked</span>
           {overview.unlocks.map((unlock) => (
             <span key={unlock.id}>{humanize(unlock.unlock_key)}</span>
           ))}

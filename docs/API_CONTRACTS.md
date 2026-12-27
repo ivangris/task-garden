@@ -49,6 +49,14 @@ Returns API health status.
 }
 ```
 
+## Local onboarding
+
+The Windows app mounts these API routes under `/api`. The development API serves them at the root.
+
+- `GET /settings` and `PATCH /settings` include the profile-local `start_mode`: unset on a new profile, `manual` for note-only capture, or `ollama` for reviewable task suggestions. This preference is not synced.
+- `GET /settings/local-models` lists models from the configured Ollama server. Only chat candidates are shown in the guide. A list match does not guarantee successful inference.
+- `POST /settings/ollama/test` accepts `{"model_name":"gemma3:4b"}` and returns a provider check with `ok` and `message`. Uses a fixed fictional sentence with the local extraction provider. Does not write notes, batches, tasks or settings. Saving the selection is a separate settings request.
+
 ## Local data safety
 
 These routes are available only for a non-hosted, file-backed SQLite database. Backup files are constrained to `TASK_GARDEN_BACKUP_DIRECTORY`; restore requests cannot supply arbitrary filesystem paths.

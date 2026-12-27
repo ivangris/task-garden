@@ -17,7 +17,7 @@ This checkpoint defines the first release state intended for regular single-user
 - task date, status, and project filters
 - project create, edit, and delete behavior
 - deterministic recommendations
-- deterministic garden state and interactive Garden V2 renderer
+- deterministic garden state and the interactive Sunstone Spring renderer
 - weekly, monthly, and yearly recaps
 - optional local Ollama recap reflection
 - optional single-user hosted API foundation and sync contracts
@@ -61,11 +61,11 @@ npm run verify:baseline -- -Hosted
 
 ## Known Limitations
 
-- Garden V2 uses a cohesive vector scene; a final bespoke illustration pack remains optional rather than required for daily use.
-- Attachments are represented in the composer UI but are not yet persisted as source material.
+- Sunstone Spring uses four painted backgrounds and individual plant overlays. Preview stages show the landscape without the user's plots.
+- Attachments are not supported. Capture accepts text and microphone input.
 - Hosted mode is a private rehearsal foundation, not a public production deployment.
 - Sync uses single-user last-write-wins assumptions.
-- Desktop packaging and mobile clients are not implemented.
+- The [Windows x64 portable beta](WINDOWS_RELEASE.md) is unsigned. A second-machine trial is pending. There is no mobile client or automatic update service.
 
 ## Data Safety
 
@@ -78,4 +78,6 @@ npm run verify:baseline -- -Hosted
 
 ## Next Checkpoint
 
-Run the personal daily-use acceptance pass, including launcher, microphone, provider readiness, and attachment handling decisions before desktop packaging.
+The Windows launcher and service reuse, local provider readiness, production web build and five isolated browser tests passed. The voice test uses a simulated microphone and QA providers. Try a real recording, review suggestions, then add a task to Inbox. Check that switching tabs within the app preserves the draft and browser Back returns to it. A full browser reload does not preserve unsaved edits.
+
+Check the garden after completing a task and use Preview growth to compare stages. The static portfolio and its earlier vector artwork remain separate from the installed app.

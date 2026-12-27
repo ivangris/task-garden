@@ -1,9 +1,10 @@
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class AppSettingsResponse(BaseModel):
+    start_mode: Literal["manual", "ollama"] | None = None
     local_only_mode: bool
     cloud_enabled: bool
     stt_provider: str
@@ -23,6 +24,7 @@ class AppSettingsResponse(BaseModel):
 
 
 class UpdateSettingsRequest(BaseModel):
+    start_mode: Literal["manual", "ollama"] | None = None
     local_only_mode: bool | None = None
     cloud_enabled: bool | None = None
     stt_provider: str | None = None
@@ -52,6 +54,10 @@ class ProviderMetadata(BaseModel):
 
 class ProviderMetadataResponse(BaseModel):
     providers: list[ProviderMetadata]
+
+
+class OllamaTestRequest(BaseModel):
+    model_name: str = Field(min_length=1, max_length=200)
 
 
 class ProviderCheckRequest(BaseModel):

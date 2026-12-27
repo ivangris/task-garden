@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
 from app.config import Settings
-from app.services.local_models import whisper_cpp_is_ready
+from app.providers.extraction_common import ExtractionProviderError, ProviderTimeoutError
+from app.providers.ollama import OLLAMA_PROMPT_VERSION, OLLAMA_SCHEMA_VERSION
+from app.services.local_models import discover_ollama_models, whisper_cpp_is_ready
+from app.services.provider_registry import build_task_extraction_provider
 from app.providers.ollama_common import build_ollama_tags_url, normalize_ollama_base_url, ollama_base_url_help_text
 from app.schemas.settings import ProviderCheckResponse
 
@@ -55,6 +59,11 @@ def check_provider(settings: Settings, kind: str) -> ProviderCheckResponse:
         )
 
     if kind == "task_extraction":
+        if settings.start_mode == "manual":
+            return ProviderCheckResponse(
+                kind=kind, provider_name="off", ok=False,
+                message="Manual mode is on. Use Ollama setup to enable suggestions.",
+            )
         provider_name = settings.task_extraction_provider
         model_name = settings.extraction_model
     else:
@@ -142,20 +151,51 @@ def check_provider(settings: Settings, kind: str) -> ProviderCheckResponse:
 
     body = response.json()
     model_names = _extract_model_names(body)
-    has_model = model_name in model_names if model_name else True
+    has_model = bool(model_name) and model_name in model_names
     message = (
         f"Ollama is reachable at {normalized_base_url} and model '{model_name}' is available."
         if has_model and model_name
         else f"Ollama is reachable at {normalized_base_url}, but model '{model_name}' was not listed."
         if model_name
-        else f"Ollama is reachable at {normalized_base_url}."
+        else "Choose an installed chat model in the Ollama setup guide."
     )
     return ProviderCheckResponse(
         kind=kind,
         provider_name="ollama",
-        ok=has_model or not model_name,
+        ok=has_model,
         model_name=model_name,
         normalized_base_url=normalized_base_url,
         message=message,
-        details={"reason": "ok" if has_model or not model_name else "model_missing", "available_models": model_names[:12]},
+        details={"reason": "ok" if has_model else "model_missing", "available_models": model_names[:12]},
     )
+
+
+def test_local_extraction(settings: Settings, model_name: str) -> ProviderCheckResponse:
+    """Probe the actual structured extraction path without creating an entry or a batch."""
+    result = ProviderCheckResponse(
+        kind="task_extraction", provider_name="ollama", model_name=model_name, ok=False,
+        message="Start Ollama, download a local chat model and refresh the list.",
+    )
+    address = urlsplit(settings.ollama_base_url)
+    if address.hostname not in {"localhost", "127.0.0.1", "::1"} or address.scheme not in {"http", "https"}:
+        result.message = "For guided setup, save a local Ollama address in Settings first."
+        return result
+    if settings.env != "desktop" and not any(m.name == model_name and m.usable_for_chat for m in discover_ollama_models(settings)):
+        return result
+    try:
+        provider = build_task_extraction_provider(settings.model_copy(update={
+            "task_extraction_provider": "ollama", "extraction_model": model_name,
+        }))
+        sample = provider.extract_tasks("Water the basil tomorrow.", OLLAMA_SCHEMA_VERSION, OLLAMA_PROMPT_VERSION)
+        if not any(task.title.strip() for task in sample.candidates):
+            result.message = "No task was suggested. Try another local chat model."
+            return result
+    except ProviderTimeoutError:
+        result.message = "The model took too long. Retry after it loads, or use a smaller model."
+        return result
+    except (ExtractionProviderError, ValueError, httpx.HTTPError):
+        result.message = "No usable response. Check that the model runs in Ollama or choose another chat model."
+        return result
+    result.ok = True
+    result.message = "Your model returned a task suggestion. The test wasn't saved."
+    return result

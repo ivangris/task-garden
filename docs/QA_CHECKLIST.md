@@ -34,10 +34,11 @@ Use this checklist before hosted deployment or packaging work. Keep the API in l
 
 ## First Launch
 
-1. Start the app from a clean local database.
-2. Confirm the top navigation only shows Capture, Inbox, Tasks, Projects, Garden, Recaps, and Settings.
-3. Confirm Settings loads without a permanent loading state.
-4. Confirm Garden loads without a permanent loading state.
+1. Extract the [tested Windows ZIP](WINDOWS_RELEASE.md). On a test computer start Task Garden.exe, or run **Try as new user.cmd** for a new profile. Never reset a personal database.
+2. Check that the welcome screen appears without demo tasks or personal details. Try **Start manually** without Ollama. Add a task, complete it and visit Garden. A normal restart should keep it. A second trial should start empty.
+3. Ask a first-time tester to find **Settings → Ollama setup** without coaching. Can they install a local chat model, refresh the list and test it? An unavailable model must not switch to fake results.
+4. In another new trial, choose **Connect Ollama** immediately. Verify the built-in test leaves Inbox and note history empty. Type a fictional note, correct a suggestion and confirm it. Check Inbox and Garden.
+5. Verify the main navigation shows Capture, Inbox, Tasks, Projects, Garden, Recaps and Settings. No real names, developer paths, credentials or saved transcripts should ship in a ZIP. Locally generated paths under Settings should belong to the tester.
 
 ## Provider Setup
 
@@ -49,7 +50,7 @@ Use this checklist before hosted deployment or packaging work. Keep the API in l
 ## Voice Capture
 
 1. Open Capture.
-2. Click the centered mic control.
+2. With whisper.cpp and FFmpeg configured, click Record.
 3. Confirm recording state and audio activity are visible.
 4. Stop recording with the same control.
 5. Confirm transcription starts automatically.
@@ -99,6 +100,9 @@ Use this checklist before hosted deployment or packaging work. Keep the API in l
 3. Confirm progress/restoration is visible.
 4. Add overdue active tasks and recompute.
 5. Confirm disrepair is visible but still readable and recoverable.
+6. In Sunstone Spring, choose Explore plots and select a plot with the keyboard or by tapping. Check the next and previous controls.
+7. Preview all four growth stages, then return to your garden. Check that the original stage, XP and plots are unchanged.
+8. Pause and resume motion, check reduced motion starts paused, and swipe horizontally on narrow screens to view both banks.
 
 ## Recaps
 

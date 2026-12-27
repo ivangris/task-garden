@@ -104,7 +104,7 @@ def snapshot_garden_state(state: GardenState) -> dict[str, object]:
 
 
 def snapshot_settings(payload: AppSettingsResponse) -> dict[str, object]:
-    return payload.model_dump(mode="json")
+    return payload.model_dump(mode="json", exclude={"start_mode"})
 
 
 def snapshot_recap_narrative(payload: RecapNarrativeResponse) -> dict[str, object]:
@@ -243,7 +243,9 @@ def _apply_raw_entry_change(change: PushChangeEventRequest, raw_entries: RawEntr
 
 
 def _apply_settings_change(change: PushChangeEventRequest, settings_repo: SettingsRepository, defaults: Settings) -> bool:
-    allowed = set(AppSettingsResponse.model_fields.keys())
+    allowed = set(AppSettingsResponse.model_fields.keys()) - {"start_mode"}
+    if defaults.env == "desktop":
+        allowed.discard("ollama_base_url")
     filtered = {key: value for key, value in change.payload.items() if key in allowed}
     if not filtered:
         return False

@@ -1,4 +1,11 @@
 {
+  "sunstone": {
+    "desert": { "src": "/assets/sunstone/dry-basin.webp", "label": "Dry basin" },
+    "recovering": { "src": "/assets/sunstone/first-water.webp", "label": "First water" },
+    "healthy": { "src": "/assets/sunstone/new-growth.webp", "label": "New growth" },
+    "lush": { "src": "/assets/sunstone/superbloom.webp", "label": "Superbloom" },
+    "wildflowers": { "src": "/assets/sunstone/wildflowers.webp" }
+  },
   "terrain": {
     "desert": {
       "label": "Dry ground",

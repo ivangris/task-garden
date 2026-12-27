@@ -1,0 +1,19 @@
+TASK GARDEN   /   Windows x64
+
+Extract the entire ZIP before starting. Keep the _internal folder beside the app.
+Open Task Garden.exe. Keep the console open while you work.
+If the browser doesn't open, visit http://127.0.0.1:8765/
+To quit, press Ctrl+C in the console.
+
+Choose Start manually to add a task in Inbox, or Connect Ollama for local AI.
+You can always open Settings > Ollama setup later. No login or API key.
+
+1. Install Ollama from https://ollama.com/download/windows and open it.
+2. In PowerShell, run: ollama pull gemma3:4b
+   Or choose another local chat model. Skip if already installed.
+3. Refresh models, choose one and run the test. Save it to start Capture.
+4. Write a note, review suggestions and select Add tasks. Visit Garden after completing work.
+
+Your database and backups live under %LOCALAPPDATA%\Task Garden, not in this folder.
+Try as new user.cmd starts a new, separate trial each time on port 8766.
+Trial data stays in the trials subfolder. Use fictional notes for a walkthrough.

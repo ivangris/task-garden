@@ -1,6 +1,8 @@
 from pydantic import BaseModel
 
 from app.config import Settings
+from app.providers.extraction_common import ProviderUnavailableError
+from app.services.local_models import discover_ollama_models
 from app.providers.ollama import OllamaExtractionProvider
 from app.providers.recap_ollama import OllamaRecapNarrativeProvider
 from app.providers.stubs import LocalOnlySyncProvider, LocalStubTaskExtractionProvider, MockRecapNarrativeProvider, RemoteApiSyncProvider
@@ -139,11 +141,21 @@ def build_provider_metadata(settings: Settings) -> list[ProviderMetadataRecord]:
     ]
 
 
+def _check_desktop_model(settings: Settings, model_name: str) -> None:
+    if settings.env != "desktop":
+        return
+    if settings.ollama_base_url != "http://127.0.0.1:11434" or not any(
+        model.name == model_name and model.usable_for_chat for model in discover_ollama_models(settings)
+    ):
+        raise ProviderUnavailableError("Open Ollama and choose an installed local chat model in Settings.")
+
+
 def build_task_extraction_provider(settings: Settings) -> TaskExtractionProvider:
     provider_name = settings.task_extraction_provider
     if provider_name in {"mock", "local_stub"}:
         return LocalStubTaskExtractionProvider()
     if provider_name == "ollama":
+        _check_desktop_model(settings, settings.extraction_model)
         return OllamaExtractionProvider(
             base_url=settings.ollama_base_url,
             model_name=settings.extraction_model,
@@ -157,6 +169,7 @@ def build_recap_narrative_provider(settings: Settings) -> RecapNarrativeProvider
     if provider_name == "mock":
         return MockRecapNarrativeProvider()
     if provider_name == "ollama":
+        _check_desktop_model(settings, settings.recap_model)
         return OllamaRecapNarrativeProvider(
             base_url=settings.ollama_base_url,
             model_name=settings.recap_model,

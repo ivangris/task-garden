@@ -30,6 +30,15 @@ apps/api/.env
 apps/api/.venv/
 apps/web/dist/
 *.tsbuildinfo
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+data/audio/
+data/transcripts/
+Task-Garden-Windows-*.zip
 data/sqlite/*.db
 data/sqlite/*.sqlite
 data/sqlite/*.sqlite3

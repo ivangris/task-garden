@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:portfolio": "tsc -p portfolio && vite build --config vite.portfolio.ts && node scripts/audit-portfolio.mjs",
+    "preview:portfolio": "vite preview --config vite.portfolio.ts --host 127.0.0.1 --port 4174 --strictPort",
+    "test:portfolio": "node scripts/test-portfolio.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check:garden-assets": "node ./scripts/check-garden-assets.mjs",

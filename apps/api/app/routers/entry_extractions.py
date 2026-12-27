@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.config import get_settings
 from app.db.session import get_db
+from app.providers.extraction_common import ProviderUnavailableError
 from app.providers.ollama import OLLAMA_PROMPT_VERSION, OLLAMA_SCHEMA_VERSION
 from app.repositories.sqlalchemy import (
     SqlAlchemyActivityEventRepository,
@@ -27,7 +28,12 @@ def post_extract_entry(entry_id: str, db: Session = Depends(get_db)) -> Extracti
     effective_settings = defaults.model_copy(
         update=get_settings_payload(SqlAlchemySettingsRepository(db), defaults).model_dump()
     )
-    provider = build_task_extraction_provider(effective_settings)
+    if effective_settings.start_mode == "manual":
+        raise HTTPException(status_code=409, detail="Connect Ollama in Settings to extract tasks.")
+    try:
+        provider = build_task_extraction_provider(effective_settings)
+    except ProviderUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=exc.message) from exc
     schema_version = OLLAMA_SCHEMA_VERSION if provider.name == "ollama" else "0.1.0"
     prompt_version = OLLAMA_PROMPT_VERSION if provider.name == "ollama" else "phase1b-mock-extraction"
     try:

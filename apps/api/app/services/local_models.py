@@ -1,9 +1,8 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
-import shutil
-import subprocess
 
 import httpx
 
@@ -38,9 +37,12 @@ class LocalProviderDefaults:
     stt_ready: bool
 
 
+def is_cloud_model(name: str) -> bool:
+    return bool(re.search(r"(?:^|[:/-])cloud(?:$|[:/-])", name.lower()))
+
+
 def is_chat_model_name(model_name: str) -> bool:
-    lowered = model_name.lower()
-    return not any(marker in lowered for marker in EMBEDDING_MODEL_MARKERS)
+    return not is_cloud_model(model_name) and not any(marker in model_name.lower() for marker in EMBEDDING_MODEL_MARKERS)
 
 
 def select_preferred_chat_model(model_names: list[str]) -> str | None:
@@ -59,7 +61,7 @@ def discover_ollama_models(settings: Settings, timeout_seconds: float = 1.5) -> 
         response.raise_for_status()
         payload = response.json()
     except (httpx.HTTPError, ValueError):
-        return discover_ollama_models_from_cli()
+        return []
 
     models = payload.get("models") if isinstance(payload, dict) else None
     if not isinstance(models, list):
@@ -67,10 +69,12 @@ def discover_ollama_models(settings: Settings, timeout_seconds: float = 1.5) -> 
 
     discovered: list[LocalModel] = []
     for item in models:
-        if not isinstance(item, dict):
+        if not isinstance(item, dict) or item.get("remote_host") or item.get("remote_model"):
             continue
         name = item.get("name")
         if not isinstance(name, str) or not name.strip():
+            continue
+        if is_cloud_model(name.strip()):
             continue
         discovered.append(
             LocalModel(
@@ -80,29 +84,6 @@ def discover_ollama_models(settings: Settings, timeout_seconds: float = 1.5) -> 
                 modified_at=item.get("modified_at") if isinstance(item.get("modified_at"), str) else None,
             )
         )
-    return discovered
-
-
-def discover_ollama_models_from_cli() -> list[LocalModel]:
-    executable = shutil.which("ollama")
-    if not executable:
-        return []
-    try:
-        result = subprocess.run([executable, "list"], capture_output=True, text=True, check=False, timeout=4)
-    except (OSError, subprocess.TimeoutExpired):
-        return []
-    if result.returncode != 0:
-        return []
-
-    discovered: list[LocalModel] = []
-    for line in result.stdout.splitlines()[1:]:
-        columns = line.split()
-        if not columns:
-            continue
-        name = columns[0].strip()
-        if ":" not in name:
-            continue
-        discovered.append(LocalModel(name=name, usable_for_chat=is_chat_model_name(name)))
     return discovered
 
 
@@ -129,16 +110,20 @@ def whisper_cpp_is_ready(settings: Settings) -> bool:
 
 def build_local_provider_defaults(settings: Settings, ollama_models: list[LocalModel] | None = None) -> LocalProviderDefaults:
     models = ollama_models if ollama_models is not None else discover_ollama_models(settings)
-    preferred_model = select_preferred_chat_model([model.name for model in models])
+    preferred_model = select_preferred_chat_model([model.name for model in models if model.usable_for_chat])
     _stt_executable_path, stt_model_path = resolve_whisper_cpp_paths(settings)
     stt_ready = whisper_cpp_is_ready(settings)
+    recap_model = settings.recap_model or preferred_model or ""
+    recap_provider = settings.recap_narrative_provider
+    if recap_provider == "ollama" and not recap_model:
+        recap_provider = "off"
 
     return LocalProviderDefaults(
-        task_extraction_provider="ollama" if preferred_model else "mock",
-        extraction_model=preferred_model or settings.extraction_model,
-        recap_narrative_provider="ollama" if preferred_model else "off",
-        recap_model=preferred_model or settings.recap_model,
-        stt_provider="whisper_cpp" if stt_ready else "whisper_cpp",
+        task_extraction_provider=settings.task_extraction_provider,
+        extraction_model=settings.extraction_model or preferred_model or "",
+        recap_narrative_provider=recap_provider,
+        recap_model=recap_model,
+        stt_provider="whisper_cpp",
         stt_model=Path(stt_model_path).name if stt_ready and stt_model_path else "",
         stt_ready=stt_ready,
     )

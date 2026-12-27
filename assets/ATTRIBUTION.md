@@ -1,6 +1,6 @@
 # Asset Attribution
 
-Task Garden currently uses a curated subset of Kenney asset packs for the Garden screen art pass.
+The local Sunstone Spring paintings and plant sprites were generated for Task Garden with OpenAI image generation. See the [asset ledger](../docs/ASSET_LEDGER.md) for filenames and provenance. The Kenney packs below are retained from the earlier Garden art pass.
 
 - Creator: Kenney
 - Source: https://kenney.nl/

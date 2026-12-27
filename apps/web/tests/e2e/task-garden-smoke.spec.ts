@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
 test.describe.configure({ mode: "serial" });
+test.use({ launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] } });
 
 const runId = Date.now().toString(36);
 const apiBaseUrl = "http://127.0.0.1:18000";
@@ -91,10 +92,27 @@ test("core local workflow smoke test", async ({ page, request }) => {
   await expect(page.getByRole("button", { name: /^Completed/ })).toHaveCount(0);
 
   await page.getByPlaceholder("Speak naturally, or write a quick note.").fill(names.typedNote);
+  await page.getByRole("button", { name: "Tasks", exact: true }).click();
+  await expect(page).toHaveURL(/#tasks$/);
+  await page.goBack();
+  await expect(page.getByLabel("Note or transcript")).toHaveValue(names.typedNote);
+  await page.goForward();
+  await expect(page.locator('[aria-current="page"]')).toHaveText("Tasks");
+  await page.goBack();
+  await expect(page.getByLabel("Note or transcript")).toHaveValue(names.typedNote);
   await page.getByRole("button", { name: "Extract tasks" }).click();
   await expect(page.getByRole("heading", { name: "Suggested tasks" })).toBeVisible();
+  const firstTitle = page.getByLabel("Task title").first();
+  await firstTitle.fill("Edited " + runId);
+  await page.getByRole("button", { name: "Projects", exact: true }).click();
+  await page.getByRole("button", { name: "Capture", exact: true }).click();
+  await expect(firstTitle).toHaveValue("Edited " + runId);
+  await page.getByLabel("Note or transcript").fill(names.typedNote + " changed");
+  await expect(page.getByRole("button", { name: "Add Tasks" })).toHaveCount(0);
+  await page.getByLabel("Note or transcript").fill(names.typedNote);
   await page.getByRole("button", { name: "Add Tasks" }).click();
   await expect(page.getByText(/added to Inbox/)).toBeVisible();
+  await expect(page.getByText("Edited " + runId)).toBeVisible();
   await expect(page.getByRole("button", { name: "Add manually" })).toBeVisible();
 
   await page.getByRole("button", { name: "Add manually" }).click();
@@ -187,4 +205,26 @@ test("core local workflow smoke test", async ({ page, request }) => {
   await expect(page.getByText(/pre-restore safety backup was kept/)).toBeVisible();
   const tasksAfterRestore = await (await request.get(`${apiBaseUrl}/tasks`)).json();
   expect(tasksAfterRestore.items.some((task: { id: string }) => task.id === backupMarker.id)).toBe(false);
+});
+
+test.describe("voice in the QA workspace", () => {
+  test("automatic transcription survives extraction failure and retry", async ({ page }) => {
+    let saves = 0;
+    page.on("request", (request) => {
+      if (request.method() === "POST" && /\/entries(\/audio)?$/.test(request.url())) saves++;
+    });
+    await page.route("**/entries/*/extract", (route) => route.fulfill({
+      status: 503, json: { detail: "Extraction unavailable" },
+    }), { times: 1 });
+    await page.goto("/#capture");
+    await page.getByRole("button", { name: "Start recording" }).click();
+    await expect(page.getByText("Recording", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Stop recording" }).click();
+    await expect(page.getByRole("alert")).toHaveText("Extraction unavailable");
+    await expect(page.getByLabel("Note or transcript")).toHaveValue(/Follow up with the vendor/);
+    await expect(page.locator("audio")).toHaveCount(0);
+    await page.getByRole("button", { name: "Extract tasks" }).click();
+    await expect(page.getByRole("heading", { name: "Suggested tasks" })).toBeVisible();
+    expect(saves).toBe(1);
+  });
 });

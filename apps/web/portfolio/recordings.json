@@ -1,0 +1,85 @@
+{
+  "model": "gemma3:4b",
+  "extractionPrompt": "phase3a-ollama-extraction",
+  "schema": "0.2.0",
+  "note": {
+    "input": "Almost ready to launch the field guide! Send the cover proof to Mira, fix the map on the mobile site, and schedule the launch email. The map is the priority.",
+    "candidates": [
+      {
+        "title": "Send cover proof to Mira",
+        "priority": "high",
+        "effort": "small",
+        "energy": "high",
+        "source_excerpt": "Send the cover proof to Mira"
+      },
+      {
+        "title": "Fix map on mobile site",
+        "priority": "high",
+        "effort": "medium",
+        "energy": "high",
+        "source_excerpt": "fix the map on the mobile site"
+      },
+      {
+        "title": "Schedule launch email",
+        "priority": "medium",
+        "effort": "small",
+        "energy": "medium",
+        "source_excerpt": "schedule the launch email"
+      }
+    ]
+  },
+  "voice": {
+    "script": "For the night market, order fifty paper bags. Wait, make that fifteen, not fifty. And ask June to bring the lanterns. The table is already booked.",
+    "transcriber": "whisper.cpp base.en",
+    "input": "For the night market, order 50 paper bags. Wait, make that 15, not 50. And ask June to bring the lanterns. The table is already booked.",
+    "candidates": [
+      {
+        "title": "Order paper bags",
+        "priority": "medium",
+        "effort": "medium",
+        "energy": "medium",
+        "source_excerpt": "order 50 paper bags"
+      },
+      {
+        "title": "Confirm lanterns",
+        "priority": "low",
+        "effort": "small",
+        "energy": "low",
+        "source_excerpt": "ask June to bring the lanterns"
+      }
+    ]
+  },
+  "week": {
+    "input": {
+      "summary_version": "1.0",
+      "period_type": "weekly",
+      "period_label": "May 11-17, 2026",
+      "window_start": "2026-05-11T00:00:00+00:00",
+      "window_end": "2026-05-17T23:59:59+00:00",
+      "headline_metrics": {
+        "total_tasks_completed": 8.0,
+        "active_days": 4.0,
+        "completion_rate": 80.0,
+        "xp_gained": 184.0,
+        "unlocks_earned": 3.0,
+        "overdue_recovered_count": 1.0
+      },
+      "top_projects": [],
+      "highlights": [],
+      "milestones": [],
+      "streak_summary": null,
+      "garden_summary": {
+        "stage_change": "neglected_desert->healthy_garden",
+        "stage_change_label": "neglected desert to healthy garden",
+        "health_delta": 31.0,
+        "xp_gained": 184.0,
+        "unlocks_earned": 3.0
+      },
+      "representative_task_titles": [
+        "Illustrate the field guide cover"
+      ]
+    },
+    "prompt": "phase7b-ollama-recap-narrative",
+    "text": "During the week of May 11-17, 2026, 8 tasks were completed with an 80% completion rate across 4 active days. 184 XP was gained, resulting in 3 unlocks. One overdue task was recovered. The garden transitioned from a neglected desert state to a healthy garden, gaining 31 health points and contributing 184 XP and 3 unlocks. Illustrating the field guide cover was a key task completed during this period."
+  }
+}

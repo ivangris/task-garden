@@ -1,0 +1,303 @@
+.content:has(.garden-workspace) {
+  width: 100%;
+  min-width: 0;
+  padding: 0 0 2rem;
+}
+
+.garden-workspace {
+  gap: 1.25rem;
+}
+
+.garden-workspace > :not(.garden-renderer) {
+  width: min(calc(100% - 2rem), 1380px);
+  margin-inline: auto;
+}
+
+.garden-renderer {
+  --gutter: clamp(20px, 3.4vw, 70px);
+  --glass: rgba(35, 24, 22, .75);
+  position: relative;
+  isolation: isolate;
+  color: #fff8ec;
+  background: #764838;
+}
+
+.garden-renderer--empty {
+  padding: 7rem 0;
+  background: none;
+}
+
+.spring-viewport {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b9835d #40291c;
+  overscroll-behavior-x: contain;
+}
+
+.spring-canvas {
+  position: relative;
+  min-width: 880px;
+  width: 100%;
+  aspect-ratio: 2;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.spring-painting,
+.spring-life,
+.garden-renderer:not(.garden-renderer--empty)::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.spring-painting {
+  opacity: 0;
+  transition: opacity .65s;
+}
+
+.spring-painting[data-visible=true] { opacity: 1; }
+
+.garden-renderer:not(.garden-renderer--empty)::after {
+  content: "";
+  background:
+    linear-gradient(180deg, #231515ac, transparent 25%, transparent 80%, #1e1512a6),
+    radial-gradient(ellipse 54% 31% at left top, #2616189c, transparent),
+    radial-gradient(ellipse 46% 26% at left bottom, #1b1013b8, transparent);
+}
+
+.spring-missing {
+  position: absolute;
+  inset: 40% 0 auto;
+  text-align: center;
+}
+
+.spring-header, .spring-footer {
+  position: absolute;
+  z-index: 1;
+  left: var(--gutter);
+  right: var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  text-shadow: 0 2px 12px #321808a8;
+}
+
+.spring-pan-hint { display: none; }
+.spring-header { top: clamp(20px, 2.2vw, 44px); align-items: flex-start; }
+.spring-footer { bottom: clamp(18px, 2vw, 40px); }
+.spring-header h1 {
+  margin: .1em 0 0;
+  font: normal clamp(2.2rem, 3.5vw, 4rem)/1.05 Georgia, serif;
+  letter-spacing: -.045em;
+}
+.spring-header p {
+  margin: 0;
+  color: #ffe8bb;
+  font-size: .75rem;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  font-weight: 700;
+}
+
+.spring-actions, .spring-steps, .garden-inspector, .spring-stats, .garden-renderer button {
+  display: flex;
+  align-items: center;
+}
+
+.spring-actions { gap: 8px; }
+.garden-renderer button { pointer-events: auto; }
+.garden-renderer button:focus-visible { outline: 3px solid white; box-shadow: 0 0 0 6px #372a1c; }
+
+.spring-actions button, .spring-footer button {
+  min-height: 42px;
+  min-width: 42px;
+  padding: 0 14px;
+  font-size: .9rem;
+  font-weight: 600;
+  border-radius: 30px;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  background: none;
+}
+
+.spring-actions button, .spring-footer .spring-preview, .spring-steps, .garden-inspector {
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  border: 1px solid #fff6de54;
+  box-shadow: 0 3px 12px #2a170f24;
+}
+.spring-actions button:has(svg:only-child), .garden-inspector button { padding: 0; }
+.spring-actions svg, .spring-footer svg { height: 17px; width: 17px; }
+.spring-actions .is-spinning { animation: garden-spin .9s linear infinite; }
+.spring-actions button:hover, .spring-footer button:hover { background: #3e281f; }
+.spring-actions button[aria-pressed=true], .spring-steps button[aria-pressed=true] {
+  background: #ffedc9;
+  color: #392417;
+}
+.spring-steps, .garden-inspector { padding: 4px; border-radius: 26px; }
+.spring-stats { gap: 14px; }
+.spring-health {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 62px;
+  height: 62px;
+  border: 3px solid transparent;
+  background: linear-gradient(#2b221ff2,#2f201e) padding-box,
+    conic-gradient(#c6f792 var(--health),#ffffff55 0) border-box;
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+.spring-stats strong { display: block; font-size: 1.4rem; line-height: 1.1; }
+.spring-stats div span { font-size: .95rem; }
+.garden-inspector { padding-left: 20px; font-size: .9rem; pointer-events: auto; }
+.garden-inspector > div { margin-right: 16px; }
+.garden-inspector > div div { color: #ffebc2; font-size: .8rem; }
+
+/* The painted ground is continuous. Only show targets on discovery or selection. */
+.garden-v2-tile {
+  position: absolute;
+  width: 7%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -74%);
+  background: transparent;
+  border-radius: 50%;
+  justify-content: center;
+  padding: 0;
+}
+.spring-flower, .spring-dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-size: 400% 300%;
+  transform-origin: center 79%;
+  animation: spring-emerge .7s ease-out;
+  filter: drop-shadow(3px 5px 3px #562c2170);
+}
+.garden-tile--recovering .spring-flower { scale: .9; }
+.garden-v2-tile:nth-of-type(3n) .spring-flower { scale: .84; }
+.garden-v2-tile:nth-of-type(2n) .spring-flower { transform: scaleX(-1); }
+.garden-v2-tile:has(.spring-dust) .spring-flower {
+  filter: saturate(.45) sepia(.25);
+  rotate: 12deg;
+}
+.spring-dust {
+  inset: 32% -15% 0;
+  background: radial-gradient(ellipse, #ffbf7299, transparent 70%);
+}
+.spring-pin {
+  display: grid;
+  place-items: center;
+  border-radius: 100%;
+  width: 29px;
+  height: 29px;
+  font-size: .86rem;
+  font-weight: bold;
+  background: #342517d9;
+  box-shadow: 0 0 0 2px #fff9e0d1, 0 3px 12px #2e0f0d80;
+  opacity: 0;
+  transition: opacity .15s;
+  position: relative;
+}
+.spring-canvas[data-explore=true] .spring-pin,
+.garden-v2-tile:is(:hover,:focus-visible,[aria-pressed=true]) .spring-pin { opacity: 1; }
+.garden-v2-tile[aria-pressed=true] .spring-pin { color: #251c10; background: #ecffba; }
+
+.spring-life { z-index: 1; }
+.spring-flow {
+  stroke-width: 2;
+  stroke-dasharray: 6 9 2 5;
+  opacity: .65;
+  animation: spring-flow .65s linear infinite;
+}
+.spring-ripples ellipse {
+  opacity: 0;
+  animation: spring-ring 3s ease-out infinite;
+}
+.spring-ripples ellipse + ellipse { animation-delay: -1.5s; }
+.spring-glint { animation: spring-glint 5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.spring-shadow {
+  fill: #3d1b18;
+  opacity: .2;
+  filter: blur(3px);
+  animation: spring-soar 29s linear infinite;
+}
+.butterfly { transform: translate(154px, 289px); }
+.butterfly--blue { transform: translate(781px, 308px) scale(-.8, .8); }
+.butterfly-flight {
+  filter: drop-shadow(2px 6px 2px #582e2459);
+  animation: spring-drift 13s ease-in-out infinite;
+}
+.butterfly--blue .butterfly-flight { animation-delay: -6s; animation-duration: 17s; }
+.butterfly-wing { animation: spring-flutter .32s ease-in-out infinite alternate; }
+.butterfly--blue .butterfly-wing { animation-duration: .23s; }
+@keyframes spring-emerge { from { scale: .4; opacity: 0; } }
+@keyframes spring-flow { to { stroke-dashoffset: -44; } }
+@keyframes spring-ring {
+  0% { transform: scale(.25); opacity: .85; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+@keyframes spring-glint {
+  0%, 30%, 100% { opacity: 0; transform: scale(.35); }
+  14% { opacity: 1; transform: scale(1.3); }
+}
+@keyframes spring-soar {
+  0% { transform: translate(-90px, 445px) rotate(74deg); }
+  21%, 100% { transform: translate(1100px, 37px) rotate(55deg); }
+}
+@keyframes spring-flutter { to { transform: scaleX(.22); } }
+@keyframes spring-drift {
+  0%, 100% { transform: translate(0,0) rotate(18deg); }
+  16% { transform: translate(52px,-39px) rotate(57deg); }
+  38% { transform: translate(115px,6px) rotate(105deg); }
+  54% { transform: translate(151px, -27px) rotate(12deg); }
+  68% { transform: translate(76px,-56px) rotate(-49deg); }
+  86% { transform: translate(50px,-40px) rotate(-103deg); }
+}
+
+.garden-renderer[data-paused=true] .spring-life * { animation-play-state: paused; }
+.garden-renderer[data-paused=true] .spring-glint { visibility: hidden; }
+.garden-renderer[data-paused=true] .spring-flower { animation: none; }
+.garden-renderer[data-paused=true] .spring-painting { transition: none; }
+
+@media (max-width: 900px) {
+  .spring-header h1 { font-size: 1.95rem; }
+  .spring-actions button { padding: 0; }
+  .spring-actions span { display: none; }
+  .spring-steps button { padding-inline: 9px; }
+  .spring-stats { gap: 10px; }
+  .spring-health { width: 48px; height: 48px; font-size: .85rem; }
+  .spring-stats strong { font-size: 1.1rem; }
+  .spring-stats div span { font-size: .8rem; }
+}
+
+@media (max-width: 879px) {
+  .spring-pan-hint { display: block; font-size: .78rem; margin-top: 5px; }
+}
+
+@media (max-width: 690px) {
+  .garden-renderer { --gutter: 12px; }
+  .spring-header { top: 14px; gap: 6px; }
+  .spring-header h1 { font-size: clamp(1.3rem, 6vw, 1.8rem); }
+  .spring-header p { font-size: .6rem; letter-spacing: .07em; }
+  .spring-actions { gap: 4px; }
+  .spring-actions button { min-width: 36px; min-height: 36px; }
+  .spring-footer { bottom: 12px; gap: 6px; }
+  .spring-footer:has(.spring-steps) { flex-direction: column; }
+  .spring-steps { width: 100%; justify-content: space-between; }
+  .spring-steps button { min-width: auto; padding: 0 4px; font-size: clamp(.62rem, 2.9vw, .8rem); flex: 1; }
+  .spring-footer .spring-preview { font-size: .75rem; padding-inline: 10px; gap: 5px; }
+  .spring-stats { gap: 6px; }
+  .spring-stats div span { font-size: .71rem; }
+  .garden-inspector { width: 100%; padding-left: 13px; }
+  .garden-inspector > div { flex: 1; margin-right: 0; }
+  .garden-inspector button { min-width: 34px; }
+  .garden-inspector + .spring-preview { display: none; }
+}

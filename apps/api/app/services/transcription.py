@@ -43,7 +43,7 @@ def build_stt_provider(settings: Settings) -> tuple[STTProvider, bool]:
             return provider, False
     raise HTTPException(
         status_code=status.HTTP_409_CONFLICT,
-        detail="Local transcription is not configured yet. Add a whisper.cpp executable and model path in Settings, or switch STT provider to local_stub for testing.",
+        detail="Local transcription is not configured yet. Add a whisper.cpp executable and model path in Settings.",
     )
 
 

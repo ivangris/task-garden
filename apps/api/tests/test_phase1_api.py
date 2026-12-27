@@ -3,7 +3,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import importlib.util
 import sys
 
@@ -301,6 +301,52 @@ class Phase1ApiTests(unittest.TestCase):
         self.assertNotEqual(payload["extraction_model"], "llama3.1:8b")
         self.assertEqual(payload["stt_provider"], "whisper_cpp")
         self.assertFalse(payload["stt_ready"])
+
+    def test_new_workspace_does_not_substitute_a_fake_or_different_model(self) -> None:
+        os.environ.pop("TASK_GARDEN_TASK_EXTRACTION_PROVIDER")
+        os.environ["TASK_GARDEN_AUTO_CONFIGURE_LOCAL_DEFAULTS"] = "true"
+        self.rebuild_client()
+        with patch("app.services.settings.discover_ollama_models", return_value=[]):
+            initial = self.client.get("/settings").json()
+            self.assertIsNone(initial["start_mode"])
+            self.assertEqual(initial["task_extraction_provider"], "ollama")
+            self.assertEqual(initial["extraction_model"], "")
+            self.client.patch("/settings", json={"start_mode": "manual"})
+            entry = self.client.post("/entries", json={"source_type": "typed", "raw_text": "Plant mint."}).json()
+            self.assertEqual(self.client.post(f"/entries/{entry['id']}/extract").status_code, 409)
+        with patch("app.services.settings.discover_ollama_models", return_value=[LocalModel("gemma3:4b")]):
+            self.client.patch("/settings", json={"start_mode": "ollama", "extraction_model": "my-choice:7b"})
+            saved = self.client.get("/settings").json()
+            self.assertEqual(saved["extraction_model"], "my-choice:7b")
+            self.assertEqual(saved["start_mode"], "ollama")
+
+    def test_guide_rejects_remote_and_embedding_models(self) -> None:
+        tags = httpx.Response(200, request=httpx.Request("GET", "http://localhost/api/tags"), json={"models": [
+            {"name": "my-model:cloud"}, {"name": "a:4b-cloud"}, {"name": "b", "remote_host": "remote"},
+            {"name": "nomic-embed-text"}, {"name": "real:3b"},
+        ]})
+        with patch("app.services.local_models.httpx.get", return_value=tags), patch("app.providers.ollama.httpx.post") as post:
+            models = self.client.get("/settings/local-models").json()
+            self.assertEqual(models["preferred_chat_model"], "real:3b")
+            self.assertEqual([m["name"] for m in models["models"] if m["usable_for_chat"]], ["real:3b"])
+            for name in ("nomic-embed-text", "a:4b-cloud", "missing"):
+                self.assertFalse(self.client.post("/settings/ollama/test", json={"model_name": name}).json()["ok"])
+            post.assert_not_called()
+
+    def test_guide_probe_never_saves_a_note_task_or_model(self) -> None:
+        before = self.client.get("/settings").json()
+        with patch("app.services.provider_checks.discover_ollama_models", return_value=[LocalModel("local:4b")]), patch(
+            "app.providers.ollama.OllamaExtractionProvider.extract_tasks"
+        ) as extract:
+            extract.return_value.candidates = [Mock(title="Water basil")]
+            result = self.client.post("/settings/ollama/test", json={"model_name": "local:4b"})
+            self.assertTrue(result.json()["ok"])
+            self.assertEqual(extract.call_args.args[0], "Water the basil tomorrow.")
+            extract.side_effect = httpx.ConnectError("unavailable")
+            self.assertFalse(self.client.post("/settings/ollama/test", json={"model_name": "local:4b"}).json()["ok"])
+        self.assertEqual(self.client.get("/settings").json(), before)
+        for route in ("/tasks", "/entries", "/projects"):
+            self.assertEqual(self.client.get(route).json()["items"], [])
 
     def test_stt_readiness_reports_missing_real_transcription_setup(self) -> None:
         check_response = self.client.post("/settings/providers/check", json={"kind": "stt"})

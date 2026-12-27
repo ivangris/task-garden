@@ -1,5 +1,12 @@
 # Asset Ledger
 
+## Sunstone Spring
+
+- Source: OpenAI built-in image generation for Task Garden, using its original painted Sunstone Spring study as the composition reference.
+- Location: `apps/web/public/assets/sunstone/`. Backgrounds: `dry-basin.webp`, `first-water.webp`, `new-growth.webp`, `superbloom.webp`. Plant atlas: `wildflowers.webp` (four species, three stages, transparent).
+- Original PNGs encoded as WebP with FFmpeg at quality 91. Coordinates in the renderer refer to the entire 2:1 canvas. The painted natural waterfall and the fountain repair unlock are distinct; the latter adds a second ripple source.
+- The Kenney entries below record the earlier asset pass, not the provenance of these new paintings.
+
 ## Pack
 - Name: Sketch Desert
 - Creator: Kenney

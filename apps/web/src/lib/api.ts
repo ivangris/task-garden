@@ -119,6 +119,8 @@ export const api = {
     request<Settings>("/settings", { method: "PATCH", body: JSON.stringify(payload) }),
   checkProvider: (kind: "task_extraction" | "recap_narrative" | "stt") =>
     request<ProviderCheckResult>("/settings/providers/check", { method: "POST", body: JSON.stringify({ kind }) }),
+  testLocalModel: (model: string) =>
+    request<ProviderCheckResult>("/settings/ollama/test", { method: "POST", body: JSON.stringify({ model_name: model }) }),
   listLocalModels: () => request<LocalModelsResult>("/settings/local-models"),
   getDataSafety: () => request<DataSafetyStatus>("/data-safety"),
   createDataBackup: () => request<DataBackup>("/data-safety/backups", { method: "POST" }),

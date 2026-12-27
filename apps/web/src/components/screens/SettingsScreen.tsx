@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
+import { OllamaGuide } from "./FirstRun";
+
 import type {
   DataBackup,
   DataSafetyStatus,
@@ -10,12 +12,15 @@ import type {
   SyncStatus,
 } from "../../lib/types";
 
+const desktop = import.meta.env.VITE_DESKTOP === true;
+
 type SettingsScreenProps = {
   settings: Settings | null;
   dataSafety: DataSafetyStatus | null;
   syncStatus: SyncStatus | null;
   providerChecks: Partial<Record<"task_extraction" | "recap_narrative" | "stt", ProviderCheckResult>>;
   localModels: LocalModelsResult | null;
+  onFinishSetup: (model?: string) => Promise<void>;
   onSave: (payload: Partial<Settings>) => Promise<void>;
   onRegisterDevice: () => Promise<void>;
   onCheckProvider: (kind: "task_extraction" | "recap_narrative" | "stt") => Promise<void>;
@@ -45,12 +50,15 @@ export function SettingsScreen({
   providerChecks,
   localModels,
   onSave,
+  onFinishSetup,
   onRegisterDevice,
   onCheckProvider,
   onRefreshLocalModels,
   onCreateDataBackup,
   onRestoreDataBackup,
 }: SettingsScreenProps): JSX.Element {
+  const [showGuide, setShowGuide] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
   const [draft, setDraft] = useState<Settings | null>(settings);
   const [selectedBackupName, setSelectedBackupName] = useState("");
   const [dataSafetyMessage, setDataSafetyMessage] = useState<string | null>(null);
@@ -85,7 +93,12 @@ export function SettingsScreen({
     if (!draft) {
       return;
     }
-    await onSave(draft);
+    try {
+      await onSave(draft);
+      setSaveMessage("Settings saved.");
+    } catch {
+      setSaveMessage("Settings could not be saved. Check your connection and try again.");
+    }
   }
 
   async function handleCreateBackup(): Promise<void> {
@@ -129,36 +142,18 @@ export function SettingsScreen({
 
   return (
     <section className="workspace">
+      <section className="surface-panel setup-panel">
+        <div>
+          <p className="section-eyebrow">Local AI</p>
+          <p>{settings.start_mode === "manual" ? "Manual mode" : settings.task_extraction_provider === "mock"
+            ? "Test mode" : settings.extraction_model ? "Task suggestions: " + settings.extraction_model : "No chat model selected"}</p>
+        </div>
+        <button className="secondary-button" type="button" aria-expanded={showGuide}
+          onClick={() => setShowGuide(!showGuide)}>{showGuide ? "Close guide" : "Ollama setup"}</button>
+        {showGuide && <OllamaGuide settings={settings} models={localModels} onFinish={onFinishSetup} onRefresh={onRefreshLocalModels} />}
+      </section>
       <form className="surface-panel" onSubmit={handleSubmit}>
         <div className="settings-stack">
-          <section className="settings-section">
-            <div className="surface-panel__header surface-panel__header--stack">
-              <div>
-                <p className="section-eyebrow">App Mode</p>
-                <h4>Core defaults</h4>
-              </div>
-            </div>
-            <div className="form-grid">
-              <label className="toggle-field">
-                <span>Local-only mode</span>
-                <input
-                  type="checkbox"
-                  checked={draft.local_only_mode}
-                  onChange={(event) => setDraft({ ...draft, local_only_mode: event.target.checked })}
-                />
-              </label>
-
-              <label className="toggle-field">
-                <span>Cloud enabled</span>
-                <input
-                  type="checkbox"
-                  checked={draft.cloud_enabled}
-                  onChange={(event) => setDraft({ ...draft, cloud_enabled: event.target.checked })}
-                />
-              </label>
-            </div>
-          </section>
-
           <section className="settings-section">
             <div className="surface-panel__header surface-panel__header--stack">
               <div>
@@ -243,18 +238,21 @@ export function SettingsScreen({
               <label className="field">
                 <span>Extraction provider</span>
                 <select
-                  value={draft.task_extraction_provider}
-                  onChange={(event) => setDraft({ ...draft, task_extraction_provider: event.target.value })}
+                  value={draft.start_mode === "manual" ? "manual" : draft.task_extraction_provider}
+                  onChange={(event) => setDraft(event.target.value === "manual"
+                    ? { ...draft, start_mode: "manual", recap_narrative_provider: "off" }
+                    : { ...draft, start_mode: "ollama", task_extraction_provider: event.target.value })}
                 >
-                  <option value="mock">mock</option>
-                  <option value="ollama">ollama</option>
+                  <option value="manual">Manual (no AI)</option>
+                  {settings.task_extraction_provider === "mock" && <option value="mock">Test only</option>}
+                  <option value="ollama">Ollama</option>
                 </select>
               </label>
 
               <label className="field">
                 <span>Extraction model</span>
-                <select value={draft.extraction_model} onChange={(event) => setDraft({ ...draft, extraction_model: event.target.value })}>
-                  {chatModels.length === 0 ? <option value="">No local chat models found</option> : null}
+                <select disabled={draft.start_mode === "manual"} value={draft.extraction_model} onChange={(event) => setDraft({ ...draft, extraction_model: event.target.value })}>
+                  {!chatModels.some(m => m.name === draft.extraction_model) && <option value={draft.extraction_model}>{draft.extraction_model ? draft.extraction_model + " (not found)" : "Choose a local model"}</option>}
                   {chatModels.map((model) => (
                     <option key={model.name} value={model.name}>
                       {model.name}
@@ -269,16 +267,16 @@ export function SettingsScreen({
                   value={draft.recap_narrative_provider}
                   onChange={(event) => setDraft({ ...draft, recap_narrative_provider: event.target.value })}
                 >
-                  <option value="off">off</option>
-                  <option value="mock">mock</option>
-                  <option value="ollama">ollama</option>
+                  <option value="off">Off</option>
+                  {settings.recap_narrative_provider === "mock" && <option value="mock">Test only</option>}
+                  <option value="ollama">Ollama</option>
                 </select>
               </label>
 
               <label className="field">
                 <span>Recap model</span>
                 <select value={draft.recap_model} onChange={(event) => setDraft({ ...draft, recap_model: event.target.value })}>
-                  {chatModels.length === 0 ? <option value="">No local chat models found</option> : null}
+                  {!chatModels.some(m => m.name === draft.recap_model) && <option value={draft.recap_model}>{draft.recap_model ? draft.recap_model + " (not found)" : "Choose a local model"}</option>}
                   {chatModels.map((model) => (
                     <option key={model.name} value={model.name}>
                       {model.name}
@@ -291,7 +289,7 @@ export function SettingsScreen({
                 <span>STT provider</span>
                 <select value={draft.stt_provider} onChange={(event) => setDraft({ ...draft, stt_provider: event.target.value })}>
                   <option value="whisper_cpp">whisper.cpp</option>
-                  <option value="local_stub">local_stub testing mode</option>
+                  {settings.stt_provider === "local_stub" && <option value="local_stub">Test only</option>}
                 </select>
               </label>
 
@@ -318,14 +316,14 @@ export function SettingsScreen({
                 />
               </label>
 
-              <label className="field field--full">
+              {!desktop && <label className="field field--full">
                 <span>Ollama base URL</span>
                 <input
                   value={draft.ollama_base_url}
                   onChange={(event) => setDraft({ ...draft, ollama_base_url: event.target.value })}
                   placeholder="http://127.0.0.1:11434"
                 />
-              </label>
+              </label>}
 
               <label className="field">
                 <span>Timeout (s)</span>
@@ -368,7 +366,7 @@ export function SettingsScreen({
                   </button>
                 </div>
                 <p className="muted-copy">
-                  {providerChecks.task_extraction?.message ?? "Useful when Ollama feels unavailable or the base URL looks suspicious."}
+                  {providerChecks.task_extraction?.message ?? "Check whether Ollama lists your saved model."}
                 </p>
                 {providerChecks.task_extraction?.normalized_base_url ? (
                   <div className="chip-row">
@@ -399,7 +397,7 @@ export function SettingsScreen({
             </div>
           </section>
 
-          <section className="settings-section">
+          {!desktop && <section className="settings-section">
             <div className="surface-panel__header surface-panel__header--stack">
               <div>
                 <p className="section-eyebrow">Device</p>
@@ -440,10 +438,10 @@ export function SettingsScreen({
                 {syncStatus?.current_device ? "Refresh device" : "Register this device"}
               </button>
             </div>
-          </section>
+          </section>}
 
           <div className="form-actions">
-            <span className="helper-text">Use the Ollama server root URL here. Task Garden handles the `/api` routes for you.</span>
+            <span className="helper-text" role="status">{saveMessage || "Save changes before running checks."}</span>
             <button className="primary-button" type="submit">
               Save Settings
             </button>

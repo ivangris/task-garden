@@ -98,6 +98,7 @@ export type Task = {
 };
 
 export type Settings = {
+  start_mode: "manual" | "ollama" | null;
   local_only_mode: boolean;
   cloud_enabled: boolean;
   stt_provider: string;

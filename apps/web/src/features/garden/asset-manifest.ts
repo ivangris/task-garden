@@ -1,5 +1,7 @@
 import manifestData from "./asset-manifest.json";
 
+export const sunstone = manifestData.sunstone;
+
 export type GardenAssetSprite = {
   src: string;
   width: number;

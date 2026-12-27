@@ -20,10 +20,11 @@ function assertKeys(sectionName, section, requiredKeys) {
 
 function assertAssets(sectionName, section) {
   for (const [key, entry] of Object.entries(section)) {
-    if (entry.asset?.src) {
-      const assetPath = path.join(root, "public", entry.asset.src.replace(/^\//, ""));
+    const src = entry.asset?.src ?? entry.src;
+    if (src) {
+      const assetPath = path.join(root, "public", src.replace(/^\//, ""));
       if (!existsSync(assetPath)) {
-        throw new Error(`${sectionName}.${key} points to a missing asset: ${entry.asset.src}`);
+        throw new Error(`${sectionName}.${key} points to a missing asset: ${src}`);
       }
     } else if (!entry.icon && !entry.accentClass) {
       throw new Error(`${sectionName}.${key} has neither an asset nor a fallback visual.`);
@@ -32,6 +33,8 @@ function assertAssets(sectionName, section) {
 }
 
 assertKeys("terrain", manifest.terrain, requiredTerrain);
+assertKeys("sunstone", manifest.sunstone, [...requiredTerrain, "wildflowers"]);
+assertAssets("sunstone", manifest.sunstone);
 assertKeys("plants", manifest.plants, requiredPlants);
 assertKeys("decorations", manifest.decorations, requiredDecorations);
 

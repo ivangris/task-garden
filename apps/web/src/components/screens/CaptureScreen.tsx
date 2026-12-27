@@ -16,10 +16,12 @@ import type {
 } from "../../lib/types";
 
 type CaptureScreenProps = {
+  canExtract: boolean;
+  canRecord: boolean;
   entries: RawEntry[];
   activeExtraction: ExtractionBatch | null;
-  latestTranscription: TranscriptionResult | null;
-  extractionNotice: string | null;
+  visible: boolean;
+  onNewNote: () => void;
   onCreateEntry: (payload: CreateEntryInput) => Promise<RawEntry>;
   onTranscribeAudio: (audioBlob: Blob, fileName?: string) => Promise<TranscriptionResult>;
   onRunExtract: (entryId: string) => Promise<void>;
@@ -33,7 +35,7 @@ type ReviewDraft = ExtractionCandidate & {
   dueDateInput: string;
 };
 
-type RecordingState = "idle" | "recording" | "ready" | "transcribing";
+type RecordingState = "requesting" | "idle" | "recording" | "ready" | "transcribing";
 
 const priorityOptions: TaskPriority[] = ["low", "medium", "high", "critical"];
 const effortOptions: TaskEffort[] = ["small", "medium", "large"];
@@ -49,10 +51,12 @@ function candidateToDraft(candidate: ExtractionCandidate): ReviewDraft {
 }
 
 export function CaptureScreen({
+  canExtract,
+  canRecord,
   entries,
   activeExtraction,
-  latestTranscription,
-  extractionNotice,
+  visible,
+  onNewNote,
   onCreateEntry,
   onTranscribeAudio,
   onRunExtract,
@@ -69,7 +73,11 @@ export function CaptureScreen({
   const [micError, setMicError] = useState<string | null>(null);
   const [micLevel, setMicLevel] = useState(0.12);
   const [showRecentNotes, setShowRecentNotes] = useState(false);
-  const [attachments, setAttachments] = useState<Array<{ id: string; name: string; size: number }>>([]);
+  const [busy, setBusy] = useState<"extracting" | "adding" | null>(null);
+  const [reviewSource, setReviewSource] = useState<string | null>(null);
+  const locked = Boolean(busy) || recordingState === "transcribing" || recordingState === "requesting";
+  const isRecording = recordingState === "recording";
+  const stale = Boolean(activeExtraction && reviewSource !== rawText);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -77,7 +85,15 @@ export function CaptureScreen({
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const animationFrameRef = useRef<number | null>(null);
-  const pendingAudioUrlRef = useRef<string | null>(null);
+  const visibleRef = useRef(visible);
+  useEffect(() => {
+    visibleRef.current = visible;
+    if (!visible && recorderRef.current?.state === "recording") {
+      recorderRef.current.stop();
+      stopAudioMonitoring();
+    }
+    return () => { visibleRef.current = false; };
+  }, [visible]);
 
   useEffect(() => {
     setReviewDrafts(activeExtraction?.candidates.map(candidateToDraft) ?? []);
@@ -88,6 +104,11 @@ export function CaptureScreen({
       if (audioUrl) {
         URL.revokeObjectURL(audioUrl);
       }
+    };
+  }, [audioUrl]);
+
+  useEffect(() => {
+    return () => {
       streamRef.current?.getTracks().forEach((track) => track.stop());
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
@@ -96,7 +117,7 @@ export function CaptureScreen({
         void audioContextRef.current.close();
       }
     };
-  }, [audioUrl]);
+  }, []);
 
   const acceptedCount = useMemo(
     () => reviewDrafts.filter((candidate) => candidate.decision === "accepted").length,
@@ -144,50 +165,72 @@ export function CaptureScreen({
     animationFrameRef.current = requestAnimationFrame(tick);
   }
 
-  async function handleSaveAndExtract(): Promise<void> {
-    if (!rawText.trim()) {
-      return;
-    }
-    const entry = await onCreateEntry({ source_type: sourceType, raw_text: rawText });
+  async function extract(entry: RawEntry): Promise<void> {
+    setRawText(entry.raw_text);
     setSavedEntry(entry);
+    setReviewSource(entry.raw_text);
     setSourceType("typed");
-    setAttachments([]);
-    await onRunExtract(entry.id);
+    if (canExtract) await onRunExtract(entry.id);
+  }
+
+  async function handleSaveAndExtract(previous?: RawEntry): Promise<void> {
+    if (locked || isRecording || (!previous && !rawText.trim())) return;
+    setBusy("extracting");
+    setMicError(null);
+    try {
+      if (previous) {
+        setShowRecentNotes(false);
+      }
+      const existing = previous ?? (savedEntry?.raw_text === rawText ? savedEntry : null);
+      await extract(existing ?? await onCreateEntry({ source_type: sourceType, raw_text: rawText }));
+    } catch {
+      // The shell shows the provider error. Retry uses the existing entry.
+    } finally {
+      setBusy(null);
+    }
   }
 
   async function handleConfirmReview(): Promise<void> {
-    if (!activeExtraction) {
-      return;
+    if (!activeExtraction || locked || stale || isRecording) return;
+    setBusy("adding");
+    try {
+      await onConfirmExtraction(
+        activeExtraction.id,
+        reviewDrafts.map((candidate) => ({
+          id: candidate.id,
+          decision: candidate.decision,
+          title: candidate.title,
+          details: candidate.details,
+          project_or_group: candidate.project_or_group,
+          priority: candidate.priority,
+          effort: candidate.effort,
+          energy: candidate.energy,
+          labels: candidate.labelsInput
+            .split(",")
+            .map((label) => label.trim())
+            .filter(Boolean),
+          due_date: toApiDate(candidate.dueDateInput) ?? null,
+          parent_task_title: candidate.parent_task_title,
+          confidence: candidate.confidence,
+          source_excerpt: candidate.source_excerpt,
+        })),
+      );
+    } catch {
+      // Keep the reviewed candidates available if confirmation fails.
+    } finally {
+      setBusy(null);
     }
-
-    await onConfirmExtraction(
-      activeExtraction.id,
-      reviewDrafts.map((candidate) => ({
-        id: candidate.id,
-        decision: candidate.decision,
-        title: candidate.title,
-        details: candidate.details,
-        project_or_group: candidate.project_or_group,
-        priority: candidate.priority,
-        effort: candidate.effort,
-        energy: candidate.energy,
-        labels: candidate.labelsInput
-          .split(",")
-          .map((label) => label.trim())
-          .filter(Boolean),
-        due_date: toApiDate(candidate.dueDateInput) ?? null,
-        parent_task_title: candidate.parent_task_title,
-        confidence: candidate.confidence,
-        source_excerpt: candidate.source_excerpt,
-      })),
-    );
   }
 
   async function handleToggleRecording(): Promise<void> {
     setMicError(null);
+    if (!canRecord && !isRecording) {
+      setMicError("For voice notes, set up whisper.cpp in Settings. You can still type a note.");
+      return;
+    }
 
     if (recordingState === "recording") {
-      recorderRef.current?.stop();
+      if (recorderRef.current?.state === "recording") recorderRef.current.stop();
       stopAudioMonitoring();
       return;
     }
@@ -197,16 +240,21 @@ export function CaptureScreen({
       return;
     }
 
-    if (audioUrl) {
-      URL.revokeObjectURL(audioUrl);
-      setAudioUrl(null);
-    }
+    if (rawText.trim() && !window.confirm("Replace the current draft with a new recording?")) return;
+    if (audioUrl && !window.confirm("Discard the previous recording and try again?")) return;
+    setAudioUrl(null);
     setAudioBlob(null);
 
     try {
+      setRecordingState("requesting");
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
+      if (!visibleRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        setRecordingState("idle");
+        return;
+      }
       streamRef.current = stream;
+      const recorder = new MediaRecorder(stream);
       recorderRef.current = recorder;
       audioChunksRef.current = [];
 
@@ -217,77 +265,76 @@ export function CaptureScreen({
       });
 
       recorder.addEventListener("stop", () => {
+        stopAudioMonitoring();
         const nextBlob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/webm" });
         setAudioBlob(nextBlob);
         const nextUrl = URL.createObjectURL(nextBlob);
-        pendingAudioUrlRef.current = nextUrl;
+        audioChunksRef.current = [];
+        recorderRef.current = null;
         setAudioUrl(nextUrl);
         stream.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
-        void handleTranscribeRecording(nextBlob, nextUrl);
+        void handleTranscribeRecording(nextBlob);
       });
 
       startAudioMonitoring(stream);
       recorder.start();
       setRecordingState("recording");
     } catch (error) {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      setRecordingState("idle");
       setMicError(error instanceof Error ? error.message : "Microphone access failed.");
       stopAudioMonitoring();
     }
   }
 
-  async function handleTranscribeRecording(blob = audioBlob, blobUrl = audioUrl): Promise<void> {
+  async function handleTranscribeRecording(blob = audioBlob): Promise<void> {
     if (!blob) {
       return;
     }
     setRecordingState("transcribing");
+    setMicError(null);
+    let result: TranscriptionResult;
     try {
-      const result = await onTranscribeAudio(blob, `task-garden-${Date.now()}.webm`);
-      setRawText(result.raw_entry.raw_text);
-      setSourceType("pasted");
-      setSavedEntry(result.raw_entry);
-      await onRunExtract(result.raw_entry.id);
-      if (blobUrl) {
-        URL.revokeObjectURL(blobUrl);
-      }
-      pendingAudioUrlRef.current = null;
-      setAudioBlob(null);
-      setAudioUrl(null);
-      setRecordingState("idle");
+      result = await onTranscribeAudio(blob, `task-garden-${Date.now()}.webm`);
     } catch (error) {
       setRecordingState("ready");
       setMicError(error instanceof Error ? error.message : "Transcription failed.");
+      return;
     }
+    setAudioBlob(null);
+    setAudioUrl(null);
+    setRecordingState("idle");
+    await handleSaveAndExtract(result.raw_entry);
   }
 
   function updateDraft(candidateId: string, updates: Partial<ReviewDraft>): void {
     setReviewDrafts((current) => current.map((candidate) => (candidate.id === candidateId ? { ...candidate, ...updates } : candidate)));
   }
 
-  function handleAttachFiles(files: File[]): void {
-    setAttachments((current) => [
-      ...current,
-      ...files.map((file) => ({
-        id: `${file.name}-${file.lastModified}-${file.size}`,
-        name: file.name,
-        size: file.size,
-      })),
-    ]);
-  }
+  const statusText = busy === "adding" ? "Adding tasks to Inbox..." :
+    busy === "extracting" ? (canExtract ? "Finding tasks..." : "Saving note...") :
+    recordingState === "requesting" ? "Waiting for microphone access..." :
+    recordingState === "transcribing" ? "Transcribing..." :
+    stale ? "Note changed. Update suggestions before adding tasks." :
+    savedEntry && savedEntry.raw_text !== rawText ? "Unsaved changes" :
+    savedEntry ? (savedEntry.source_type === "audio_transcript" ? "Transcript saved" : "Note saved") : "";
 
   return (
-    <section className="workspace">
-      {extractionNotice ? <div className="info-banner">{extractionNotice}</div> : null}
+    <section className="workspace capture-workspace">
       {micError ? <div className="error-banner">{micError}</div> : null}
 
       <div className="screen-grid screen-grid--capture">
         <section className="surface-panel surface-panel--composer">
           <div className="composer-shell">
             <div className="composer-shell__header">
-              <div>
-                <p className="section-eyebrow">Composer</p>
-                <h4>Talk it out or jot it down.</h4>
-              </div>
+              <h1>What’s on your mind?</h1>
+              {savedEntry && (
+                <button type="button" className="secondary-button" disabled={locked || isRecording}
+                  onClick={() => {
+                    if (rawText === savedEntry.raw_text || window.confirm("Discard unsaved changes to this note?")) onNewNote();
+                  }}>New note</button>
+              )}
             </div>
 
             <PromptInputBox
@@ -296,67 +343,160 @@ export function CaptureScreen({
               onSend={() => void handleSaveAndExtract()}
               onToggleRecording={() => void handleToggleRecording()}
               onTranscribeRecording={() => void handleTranscribeRecording()}
-              onAttachFiles={handleAttachFiles}
-              onRemoveAttachment={(id) => setAttachments((current) => current.filter((attachment) => attachment.id !== id))}
               onPaste={() => setSourceType("pasted")}
-              attachments={attachments}
               isRecording={recordingState === "recording"}
-              isLoading={recordingState === "transcribing"}
-              hasRecordingReady={Boolean(audioBlob)}
+              isLoading={locked}
+              hasRecordingReady={recordingState === "ready"}
               micLevel={micLevel}
-              placeholder="Speak naturally, or write a quick note."
-              sendLabel="Extract tasks"
+              placeholder={canRecord ? "Speak naturally, or write a quick note." : "Write a quick note."}
+              sendLabel={!canExtract ? "Save note" : stale ? "Update suggestions" : "Extract tasks"}
             />
-
-            {attachments.length > 0 ? (
-              <p className="helper-text">Attachments stay with this draft for now. Task extraction uses the transcript text.</p>
-            ) : null}
-
+            <div className="capture-status" role="status">
+              {statusText || (canExtract ? "Review suggestions here before adding tasks to Inbox." : "Save a note without AI.")}
+              {!canExtract && <> <a className="setup-link" href="#settings">Set up Ollama</a></>}
+            </div>
             {audioUrl ? (
               <div className="audio-preview">
                 <audio controls src={audioUrl} />
               </div>
             ) : null}
 
-            {latestTranscription ? (
-              <div className="transcript-preview">
-                <div className="transcript-preview__header">
-                  <div>
-                    <p className="section-eyebrow">Transcript</p>
-                    <strong>Saved as a raw entry</strong>
-                  </div>
-                  <div className="chip-row">
-                    {latestTranscription.raw_entry.transcript_provider_name ? (
-                      <span className="meta-chip">{latestTranscription.raw_entry.transcript_provider_name}</span>
-                    ) : null}
-                    <span className="meta-chip">{formatDate(latestTranscription.raw_entry.created_at)}</span>
-                  </div>
-                </div>
-                <p>Transcript is in the composer and ready to edit.</p>
-              </div>
-            ) : null}
-
-            {savedEntry && savedEntry.id !== latestTranscription?.raw_entry.id ? (
-              <div className="transcript-preview transcript-preview--saved">
-                <div className="transcript-preview__header">
-                  <div>
-                    <p className="section-eyebrow">Saved note</p>
-                    <strong>Ready for task suggestions</strong>
-                  </div>
-                  <span className="meta-chip">{formatDate(savedEntry.created_at)}</span>
-                </div>
-                <p>{savedEntry.raw_text}</p>
-              </div>
-            ) : null}
           </div>
         </section>
-
       </div>
+
+      {activeExtraction && !stale && busy !== "extracting" ? (
+        <section className="surface-panel review-surface">
+          <div className="surface-panel__header">
+            <div>
+              <h4>Suggested tasks</h4>
+              <p className="muted-copy">{activeExtraction.open_questions.join(" ") || "Edit or reject any suggestion."}</p>
+            </div>
+            <div className="review-summary" role="status">{acceptedCount} of {reviewDrafts.length} selected</div>
+          </div>
+          <div className="review-list">
+            {reviewDrafts.map((candidate) => (
+              <article key={candidate.id} className="review-card">
+                <div className="review-card__header">
+                  <label className="field">
+                    <span className="sr-only">Task title</span>
+                    <input value={candidate.title} maxLength={255} disabled={Boolean(busy)}
+                      onChange={(event) => updateDraft(candidate.id, { title: event.target.value })} />
+                  </label>
+                  <div className="decision-toggle" role="group" aria-label="Candidate decision">
+                    {(["accepted", "rejected"] as const).map((decision) => (
+                      <button key={decision} type="button" aria-pressed={candidate.decision === decision}
+                        disabled={Boolean(busy)}
+                        className={`toggle-chip${candidate.decision === decision ? decision === "accepted" ? " toggle-chip--active" : " toggle-chip--danger" : ""}`}
+                        onClick={() => updateDraft(candidate.id, { decision })}>
+                        {decision === "accepted" ? "Keep" : "Reject"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <details>
+                  <summary>{candidate.project_or_group || "No project"} · {candidate.priority} priority · {candidate.effort} effort · Edit details</summary>
+                  <div className="form-grid form-grid--review">
+                    <label className="field field--full">
+                      <span>Details</span>
+                      <textarea
+                        className="text-area text-area--compact"
+                        value={candidate.details ?? ""}
+                        onChange={(event) => updateDraft(candidate.id, { details: event.target.value })}
+                        rows={3}
+                      />
+                    </label>
+
+                    <label className="field">
+                      <span>Project / Group</span>
+                      <input
+                        value={candidate.project_or_group ?? ""}
+                        onChange={(event) => updateDraft(candidate.id, { project_or_group: event.target.value || null })}
+                      />
+                    </label>
+
+                    <label className="field">
+                      <span>Due date</span>
+                      <input
+                        type="date"
+                        value={candidate.dueDateInput}
+                        onChange={(event) => updateDraft(candidate.id, { dueDateInput: event.target.value })}
+                      />
+                    </label>
+
+                    <label className="field">
+                      <span>Priority</span>
+                      <select
+                        value={candidate.priority}
+                        onChange={(event) => updateDraft(candidate.id, { priority: event.target.value as TaskPriority })}
+                      >
+                        {priorityOptions.map((priority) => (
+                          <option key={priority} value={priority}>
+                            {priority}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="field">
+                      <span>Effort</span>
+                      <select value={candidate.effort} onChange={(event) => updateDraft(candidate.id, { effort: event.target.value as TaskEffort })}>
+                        {effortOptions.map((effort) => (
+                          <option key={effort} value={effort}>
+                            {effort}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="field">
+                      <span>Energy</span>
+                      <select value={candidate.energy} onChange={(event) => updateDraft(candidate.id, { energy: event.target.value as TaskEnergy })}>
+                        {energyOptions.map((energy) => (
+                          <option key={energy} value={energy}>
+                            {energy}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="field">
+                      <span>Labels</span>
+                      <input
+                        value={candidate.labelsInput}
+                        onChange={(event) => updateDraft(candidate.id, { labelsInput: event.target.value })}
+                        placeholder="comma-separated"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="review-excerpt">
+                    <p className="section-eyebrow">Source excerpt</p>
+                    <p>{candidate.source_excerpt ?? "No excerpt available."}</p>
+                  </div>
+                </details>
+              </article>
+            ))}
+          </div>
+
+          <div className="form-actions">
+            <span className="helper-text">Only kept tasks go to Inbox.</span>
+            <button
+              className="primary-button"
+              type="button"
+              onClick={() => void handleConfirmReview()}
+              disabled={locked || isRecording || acceptedCount === 0 || !activeExtraction.needs_review || reviewDrafts.some((item) => !item.title.trim())}
+            >
+              Add Tasks
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       <section className="surface-panel">
         <div className="surface-panel__header">
           <div>
-            <p className="section-eyebrow">Recordings and Transcripts</p>
+            <p className="section-eyebrow">Notes and transcripts</p>
             <h4>{entries.length} saved {entries.length === 1 ? "entry" : "entries"}</h4>
           </div>
           <button className="secondary-button secondary-button--ghost" type="button" onClick={() => setShowRecentNotes((value) => !value)}>
@@ -375,160 +515,21 @@ export function CaptureScreen({
               </div>
               <p>{entry.raw_text || "Audio saved. Transcript still pending."}</p>
               <div className="entry-card__actions">
-                <button className="secondary-button" type="button" onClick={() => void onRunExtract(entry.id)} disabled={!entry.raw_text.trim()}>
-                  Extract Tasks
+                <button className="secondary-button" type="button" onClick={() => {
+                    if (!rawText.trim() || savedEntry?.raw_text === rawText || window.confirm("Replace your current draft with this note?")) {
+                      void handleSaveAndExtract(entry);
+                    }
+                  }} disabled={!entry.raw_text.trim() || locked || isRecording}>
+                  {canExtract ? "Extract Tasks" : "Open note"}
                 </button>
-                <button className="secondary-button secondary-button--ghost" type="button" onClick={() => void onArchiveEntry(entry.id)}>
+                <button className="secondary-button secondary-button--ghost" type="button" disabled={locked || isRecording} onClick={() => void onArchiveEntry(entry.id)}>
                   Archive
                 </button>
               </div>
             </article>
           ))}
-        </div> : <p className="muted-copy">Saved transcripts stay here when you need them.</p>}
+        </div> : <p className="muted-copy">Your original notes stay here.</p>}
       </section>
-
-      {activeExtraction ? (
-        <section className="surface-panel review-surface">
-          <div className="surface-panel__header">
-            <div>
-              <p className="section-eyebrow">Review</p>
-              <h4>Suggested tasks</h4>
-              <p className="muted-copy">{activeExtraction.summary ?? "Review each suggestion before it becomes real work."}</p>
-            </div>
-            <div className="review-summary">
-              <span className="meta-chip">{reviewDrafts.length} suggestions</span>
-              <span className="meta-chip">{acceptedCount} selected</span>
-            </div>
-          </div>
-
-          <div className="review-callout">
-            <strong>Review first.</strong>
-            <span>Edit or reject anything that does not belong.</span>
-          </div>
-
-          <div className="review-list">
-            {reviewDrafts.map((candidate) => (
-              <article key={candidate.id} className="review-card">
-                <div className="review-card__header">
-                  <div className="decision-toggle" role="group" aria-label="Candidate decision">
-                    <button
-                      className={`toggle-chip${candidate.decision === "accepted" ? " toggle-chip--active" : ""}`}
-                      type="button"
-                      onClick={() => updateDraft(candidate.id, { decision: "accepted" })}
-                    >
-                      Keep
-                    </button>
-                    <button
-                      className={`toggle-chip${candidate.decision === "rejected" ? " toggle-chip--danger" : ""}`}
-                      type="button"
-                      onClick={() => updateDraft(candidate.id, { decision: "rejected" })}
-                    >
-                      Reject
-                    </button>
-                  </div>
-                  <span className="meta-chip">{Math.round(candidate.confidence * 100)}%</span>
-                </div>
-
-                <div className="form-grid form-grid--review">
-                  <label className="field field--full">
-                    <span>Title</span>
-                    <input value={candidate.title} onChange={(event) => updateDraft(candidate.id, { title: event.target.value })} />
-                  </label>
-
-                  <label className="field field--full">
-                    <span>Details</span>
-                    <textarea
-                      className="text-area text-area--compact"
-                      value={candidate.details ?? ""}
-                      onChange={(event) => updateDraft(candidate.id, { details: event.target.value })}
-                      rows={3}
-                    />
-                  </label>
-
-                  <label className="field">
-                    <span>Project / Group</span>
-                    <input
-                      value={candidate.project_or_group ?? ""}
-                      onChange={(event) => updateDraft(candidate.id, { project_or_group: event.target.value || null })}
-                    />
-                  </label>
-
-                  <label className="field">
-                    <span>Due date</span>
-                    <input
-                      type="date"
-                      value={candidate.dueDateInput}
-                      onChange={(event) => updateDraft(candidate.id, { dueDateInput: event.target.value })}
-                    />
-                  </label>
-
-                  <label className="field">
-                    <span>Priority</span>
-                    <select
-                      value={candidate.priority}
-                      onChange={(event) => updateDraft(candidate.id, { priority: event.target.value as TaskPriority })}
-                    >
-                      {priorityOptions.map((priority) => (
-                        <option key={priority} value={priority}>
-                          {priority}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="field">
-                    <span>Effort</span>
-                    <select value={candidate.effort} onChange={(event) => updateDraft(candidate.id, { effort: event.target.value as TaskEffort })}>
-                      {effortOptions.map((effort) => (
-                        <option key={effort} value={effort}>
-                          {effort}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="field">
-                    <span>Energy</span>
-                    <select value={candidate.energy} onChange={(event) => updateDraft(candidate.id, { energy: event.target.value as TaskEnergy })}>
-                      {energyOptions.map((energy) => (
-                        <option key={energy} value={energy}>
-                          {energy}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="field">
-                    <span>Labels</span>
-                    <input
-                      value={candidate.labelsInput}
-                      onChange={(event) => updateDraft(candidate.id, { labelsInput: event.target.value })}
-                      placeholder="comma-separated"
-                    />
-                  </label>
-                </div>
-
-                <div className="review-excerpt">
-                  <p className="section-eyebrow">Source excerpt</p>
-                  <p>{candidate.source_excerpt ?? "No excerpt available."}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-
-          <div className="form-actions">
-            <span className="helper-text">Selected items become tasks.</span>
-            <button
-              className="primary-button"
-              type="button"
-              onClick={() => void handleConfirmReview()}
-              disabled={acceptedCount === 0 || !activeExtraction.needs_review}
-            >
-              Add Tasks
-            </button>
-          </div>
-        </section>
-      ) : null}
     </section>
   );
 }

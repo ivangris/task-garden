@@ -1,16 +1,21 @@
-export type NavItem = {
-  id: string;
-  label: string;
-  description: string;
-  icon: string;
-};
+import type { NavScreen } from "../../lib/types";
 
-export const navItems: NavItem[] = [
-  { id: "capture", label: "Capture", description: "Voice and notes.", icon: "C" },
-  { id: "inbox", label: "Inbox", description: "New and manual tasks.", icon: "I" },
-  { id: "planning", label: "Tasks", description: "Plan by date and project.", icon: "T" },
-  { id: "projects", label: "Projects", description: "Groups and context.", icon: "P" },
-  { id: "garden", label: "Garden", description: "Visible progress.", icon: "G" },
-  { id: "recaps", label: "Recaps", description: "What moved.", icon: "R" },
-  { id: "settings", label: "Settings", description: "Local providers.", icon: "S" },
+export const navItems: { id: NavScreen; label: string }[] = [
+  { id: "capture", label: "Capture" },
+  { id: "inbox", label: "Inbox" },
+  { id: "planning", label: "Tasks" },
+  { id: "projects", label: "Projects" },
+  { id: "garden", label: "Garden" },
+  { id: "recaps", label: "Recaps" },
+  { id: "settings", label: "Settings" },
 ];
+
+export function currentScreen(): NavScreen {
+  const route = window.location.hash.slice(1);
+  return navItems.find((item) => item.label.toLowerCase() === route)?.id ?? "capture";
+}
+
+export function navigate(screen: NavScreen): void {
+  const item = navItems.find((item) => item.id === screen);
+  if (item) window.location.hash = item.label.toLowerCase();
+}

@@ -1,0 +1,118 @@
+.first-run {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(460px, 41%) 1fr;
+  background: radial-gradient(ellipse at 95% 85%, #344832, transparent 65%), #10221e;
+  color: #fff6dc;
+}
+.first-run__art {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  overflow: hidden;
+}
+.first-run__art img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 53% 48%;
+}
+.first-run__art span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 5rem 2rem 1.8rem;
+  background: linear-gradient(transparent, #101f1bd6);
+  display: flex;
+  gap: .8rem;
+  align-items: center;
+  font-size: .83rem;
+  letter-spacing: .05em;
+}
+.first-run__art i { width: 2rem; height: 1px; background: #ffe8a8; }
+.first-run__page {
+  grid-area: 1 / 1;
+  width: min(100%, 620px);
+  padding: clamp(2rem, 5vh, 4rem) clamp(2rem, 4vw, 5rem);
+  margin: auto;
+}
+.first-run__brand, .first-run__foot, .guide-picker, .guide-command, .ollama-guide a,
+.ollama-guide button, .first-run button, .guide-command button {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+.first-run__brand {
+  font-size: 1.28rem;
+  font-weight: 650;
+  letter-spacing: -.04em;
+}
+.first-run__brand svg, .guide-ok { color: #c1e790; }
+.first-run h1, .ollama-guide h2 {
+  font: 400 clamp(2.85rem, 4.25vw, 4.3rem)/1.02 Georgia, serif;
+  letter-spacing: -.055em;
+  margin: clamp(2.8rem, 8vh, 6.2rem) 0 1.15rem;
+}
+.first-run h1 em { color: #f9ce89; }
+.first-run__page > p { color: #e3e7d7; font-size: 1.12rem; margin: 0; max-width: 35ch; }
+.first-run__choices { margin: 2.35rem 0; }
+.first-run .primary-button, .first-run .secondary-button, .ollama-guide .primary-button {
+  justify-content: center;
+  border-radius: .9rem;
+  min-height: 46px;
+  font-weight: 650;
+}
+.first-run__choices button, .first-run .ollama-guide .primary-button { width: 100%; }
+.first-run .primary-button { background: #c1e790; color: #11291c; }
+.first-run .primary-button:hover { background: #d3f59d; }
+.first-run .secondary-button { color: #fff6dc; background: #ffffff08; border: 1px solid #ffffff45; }
+.first-run .secondary-button:hover { background: #ffffff15; }
+.first-run__choices p, .first-run__foot, .ollama-guide p {
+  margin: .55rem 0 1.35rem;
+  font-size: .94rem;
+  color: #c0cebf;
+}
+.first-run__foot { margin-bottom: 0; font-size: .86rem; }
+.ollama-guide { max-width: 40rem; counter-reset: steps; }
+.ollama-guide h2 { font-size: 2.5rem; margin: 1.2rem 0; }
+.ollama-guide ol { padding: 0; list-style: none; margin: 0; }
+.ollama-guide li { position: relative; padding-left: 2.1rem; margin-bottom: 1.15rem; }
+.ollama-guide li::before {
+  position: absolute;
+  left: 0;
+  top: 0;
+  counter-increment: steps;
+  content: counter(steps);
+  width: 1.45rem;
+  line-height: 1.45rem;
+  text-align: center;
+  border-radius: 50%;
+  background: #c1e79022;
+  color: #d6efa9;
+  font-size: .86rem;
+}
+.ollama-guide p { margin: .3rem 0; }
+.ollama-guide a { display: inline-flex; color: #c6eb97; gap: .3rem; text-underline-offset: 3px; }
+.guide-picker, .guide-command { margin-top: .6rem; flex-wrap: wrap; }
+.guide-picker select { flex: 1 1 11rem; min-width: 0; background: #101916; }
+.guide-picker button { font-size: .88rem; }
+.guide-command { background: #091c18; padding: .6rem .8rem; border-radius: .7rem; justify-content: space-between; }
+.guide-command code { color: #ffe1a5; font-size: .9rem; }
+.guide-command button, .guide-back { background: none; padding: .25rem 0; color: #c6eb97; font-size: .87rem; }
+.guide-back { margin: 1.2rem 0 .7rem; }
+.guide-error { color: #ffd595; }
+.ollama-guide .primary-button { margin-top: 1rem; }
+.ollama-guide button:disabled { opacity: .58; cursor: not-allowed; }
+.setup-link { color: var(--shell-accent); background: none; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.setup-panel { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1rem; }
+.setup-panel p { margin: 0; }
+.setup-panel .ollama-guide { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .first-run { display: block; }
+  .first-run__art { height: clamp(150px, 30svh, 280px); }
+  .first-run__art span { padding: 3rem 1.5rem 1rem; }
+  .first-run__page { padding: 1.5rem; }
+  .first-run h1 { margin-top: 1.8rem; font-size: clamp(2.25rem, 10vw, 3.3rem); }
+  .first-run__choices { margin: 1.6rem 0; }
+  .setup-panel { grid-template-columns: 1fr; }
+}

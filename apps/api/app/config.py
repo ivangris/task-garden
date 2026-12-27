@@ -1,3 +1,4 @@
+import sys
 from functools import lru_cache
 from pathlib import Path
 
@@ -6,6 +7,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 def _resolve_base_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path.cwd()  # The desktop launcher selects a private profile before importing app.
     path = Path(__file__).resolve()
     parents = path.parents
     if len(parents) > 3:
@@ -41,6 +44,7 @@ class Settings(BaseSettings):
     single_user_auth_token: str | None = None
     logging_level: str = "INFO"
     local_only_mode: bool = True
+    start_mode: str | None = None
     cloud_enabled: bool = False
     auto_configure_local_defaults: bool = True
 

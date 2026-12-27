@@ -1,20 +1,21 @@
 from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.db.session import get_db
 from app.repositories.sqlalchemy import SqlAlchemyChangeEventRepository, SqlAlchemySettingsRepository
 from app.schemas.settings import (
     AppSettingsResponse,
     LocalModelOption,
     LocalModelsResponse,
+    OllamaTestRequest,
     ProviderCheckRequest,
     ProviderCheckResponse,
     ProviderMetadata,
     ProviderMetadataResponse,
 )
 from app.services.provider_registry import build_provider_metadata
-from app.services.provider_checks import check_provider
+from app.services.provider_checks import check_provider, test_local_extraction
 from app.services.local_models import discover_ollama_models, normalized_ollama_base_url, select_preferred_chat_model
 from app.services.settings import get_settings_payload, update_settings_payload
 from app.schemas.settings import UpdateSettingsRequest
@@ -69,15 +70,26 @@ def post_provider_check(payload: ProviderCheckRequest, db: Session = Depends(get
     return check_provider(effective_settings, payload.kind)
 
 
+def _model_settings(db: Session) -> Settings:
+    defaults = get_settings()
+    stored = SqlAlchemySettingsRepository(db).get_local_settings()
+    return defaults.model_copy(update={
+        "ollama_base_url": stored.get("ollama_base_url", defaults.ollama_base_url),
+        "extraction_timeout_seconds": stored.get("extraction_timeout_seconds", defaults.extraction_timeout_seconds),
+    })
+
+
+@router.post("/ollama/test", response_model=ProviderCheckResponse)
+def test_ollama_model(payload: OllamaTestRequest, db: Session = Depends(get_db)) -> ProviderCheckResponse:
+    return test_local_extraction(_model_settings(db), payload.model_name)
+
+
 @router.get("/local-models", response_model=LocalModelsResponse)
 def get_local_models(db: Session = Depends(get_db)) -> LocalModelsResponse:
-    defaults = get_settings()
-    effective_settings = defaults.model_copy(
-        update=get_settings_payload(SqlAlchemySettingsRepository(db), defaults).model_dump(exclude={"stt_ready"})
-    )
+    effective_settings = _model_settings(db)
     models = discover_ollama_models(effective_settings)
     return LocalModelsResponse(
         ollama_base_url=normalized_ollama_base_url(effective_settings),
-        preferred_chat_model=select_preferred_chat_model([model.name for model in models]),
+        preferred_chat_model=select_preferred_chat_model([model.name for model in models if model.usable_for_chat]),
         models=[LocalModelOption(**model.__dict__) for model in models],
     )
