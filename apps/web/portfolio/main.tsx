@@ -12,7 +12,8 @@ import { PersonalNote } from "./PersonalNote";
 import logo from "./sprout.svg";
 import "./style.css";
 
-const download = "https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.1/Task-Garden-Windows-x64.zip";
+const download = "https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.2/Task-Garden-Windows-x64.zip";
+const modelGuide = "https://github.com/ivangris/task-garden/blob/main/README.md#choosing-a-local-model";
 const guide = "https://github.com/ivangris/task-garden/blob/main/README.md";
 type Sample = "voice" | "note";
 type Draft = Suggestion & { selected: boolean };
@@ -27,16 +28,17 @@ function DownloadApp() {
 
 function SetupInstructions() {
   return <>
-    <p>You can add tasks without AI. To get suggestions from your own notes, connect the Windows app to a model on your PC.</p>
+    <p>You can use the Windows app without AI. For suggestions, Ollama runs the model you choose on your PC. That’s separate from this demo’s browser AI.</p>
     <ol className="setup">
       <li><DownloadApp /><p>Extract the ZIP, then open <strong>Task Garden.exe</strong> and choose <strong>Connect Ollama</strong>.</p></li>
       <li><a href="https://ollama.com/download/windows" target="_blank" rel="noreferrer">Install Ollama for Windows</a>
-        <p>Open Ollama. If you need a model, run this in PowerShell to download Gemma:</p>
+        <p>Open Ollama. You can use a compatible chat model you already have or pick one in the setup guide. Here’s one example for PowerShell:</p>
         <code>ollama pull gemma3:4b</code></li>
       <li><strong>Choose your model in Task Garden.</strong>
         <p>Click <strong>Refresh models</strong>, pick a local chat model and click <strong>Test model</strong>.
           When it passes, choose <strong>Save and open Capture</strong> to try your own note.</p></li>
     </ol>
+    <a href={modelGuide} target="_blank" rel="noreferrer"><BookOpen />Compare local models for your PC</a>
     <a href={guide} target="_blank" rel="noreferrer"><BookOpen />Read the illustrated guide for AI and voice notes</a>
   </>;
 }
@@ -71,6 +73,7 @@ function Welcome({ start }: { start: (mode: "tour" | "personal") => void }) {
       <div className="get-app">
         <DownloadApp />
         <SetupHelp />
+        <small>The full app runs on Windows x64. There’s no mobile app yet.</small>
       </div>
     </div>
     <Oasis stage="lush" restored />
@@ -186,12 +189,13 @@ const pages: Page[] = ["Capture", "Inbox", "Garden", "Recap"];
 const tips = [
   [".source", "Here’s a voice note about tomorrow’s errands. Notice how the speaker changes the number of bananas."],
   [".extract", "Choose Extract tasks to see what the model picked out. Nothing goes into your Inbox yet."],
-  ['[aria-label="Task title 2"]', "The model missed the quantity. Try changing this title to “Buy six bananas”. Then choose Next."],
+  ['[aria-label="Task title 2"]', <>The model missed the quantity. Try “Buy six bananas”. In the Windows app, you can{" "}
+    <a href={modelGuide} target="_blank" rel="noreferrer">choose a different model</a> or work without AI.</>],
   [".approve", "Choose Add Tasks to put just the suggestions you kept in your Inbox."],
   [".select-task", "Imagine you’ve finished this errand. Check it off to bring water back to the spring."],
   [".view-garden", "Open your garden to see what changed. You can reopen a task by unchecking it."],
   [".garden-stats", "These numbers reflect what you’ve finished. More plants will grow as you complete more tasks."],
-  ["header .setup-help", "Open this guide to use Ollama on your PC. Or close the tour and choose Capture to try your own note here."],
+  ["header .setup-help", "On a Windows PC, this guide shows how to choose a model. There’s no mobile app yet. To try your own note here, open Capture."],
 ] as const;
 
 function Workspace({ inference, reset, guided }: { inference: InferenceProvider; reset: () => void; guided: boolean }) {

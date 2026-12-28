@@ -114,6 +114,12 @@ check the real download prompts, microphone permission denial, stop and retry, a
 transcript with a quantity correction. Check that switching pages stops listening and
 that no suggestion appears in Inbox before approval.
 
+### Native browser check (optional, Windows)
+
+Run the local portfolio preview above, then run `node apps/web/scripts/check-native-browser.mjs --install` from the repository root in a second terminal. This uses installed Chrome, not the Playwright shell. It may download several GB into an isolated profile under `output/browser-qa`. Omit `--install` to test only installed components in that profile.
+
+The check denies microphone permission and passes generated speech through an audio track to Chrome's real English recognizer. It checks for the words from the sample, runs the browser's own model and verifies that two suggestions go to Inbox only after approval. A missing engine is not a pass. The check does not install anything into visitors' browsers, test physical microphone permissions, or change the Windows app. Do not ship the test profile.
+
 ## Re-recording (optional, private workstation only)
 
 The checked-in [recordings](../apps/web/portfolio/recordings.json) contain real, normalized

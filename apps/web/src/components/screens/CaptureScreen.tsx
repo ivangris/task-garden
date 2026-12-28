@@ -332,7 +332,8 @@ export function CaptureScreen({
           <TourHint step={4} total={4} target=".review-surface .form-actions button" dismiss={dismiss}
             message="Choose Add Tasks when you’re ready. Only the suggestions you keep will go to your Inbox." /> :
           <TourHint step={3} total={4} target=".review-card__header input" dismiss={dismiss} next={() => setTour("confirm")}
-            message="Check the title against your note. You can edit it here or reject a suggestion you don’t need." />
+            message={<>Check the title against your note. You can edit or reject a suggestion. If details keep getting lost, you can{" "}
+              <a href="https://github.com/ivangris/task-garden/blob/main/README.md#choosing-a-local-model" target="_blank" rel="noreferrer">try a different local model</a>.</>} />
         : !rawText.trim() ?
           <TourHint step={1} total={canExtract ? 4 : 2} target=".ai-prompt-box__textarea" dismiss={dismiss}
             message={canRecord ? "Type a note here, or use Record and speak. Try listing a couple of errands you need to run."
@@ -402,7 +403,7 @@ export function CaptureScreen({
           <div className="review-list">
             {reviewDrafts.map((candidate) => (
               <article key={candidate.id} className="review-card">
-                <div className="review-card__header">
+                <div className="review-card__header" data-guide-row>
                   <label className="field">
                     <span className="sr-only">Task title</span>
                     <input value={candidate.title} maxLength={255} disabled={Boolean(busy)}

@@ -1,4 +1,6 @@
-TASK GARDEN   /   Windows x64
+TASK GARDEN   /   Windows x64   /   0.1.0 Beta 2
+
+This is the Windows app. There is no mobile app yet.
 
 Extract the entire ZIP before starting. Keep the _internal folder beside the app.
 Open Task Garden.exe. Keep the console open while you work.
@@ -8,11 +10,17 @@ To quit, press Ctrl+C in the console.
 Choose Start manually to add a task in Inbox, or Connect Ollama for local AI.
 You can always open Settings > Ollama setup later. No login or API key.
 
+In Capture, click Show me around to follow the tutorial with your own note.
+
+If you want AI suggestions:
 1. Install Ollama from https://ollama.com/download/windows and open it.
-2. In PowerShell, run: ollama pull gemma3:4b
-   Or choose another local chat model. Skip if already installed.
-3. Refresh models, choose one and run the test. Save it to start Capture.
-4. Write a note, review suggestions and select Add tasks. Visit Garden after completing work.
+2. Choose an example model in the setup guide and run the command in PowerShell.
+   Already have a compatible local chat model? Skip this step.
+3. Refresh models, choose one and run the test. Save it to open Capture.
+4. Write a note, review suggestions and select Add Tasks.
+
+Gemma is one option. Learn how to choose a model that fits your PC:
+https://github.com/ivangris/task-garden/blob/main/README.md#choosing-a-local-model
 
 Your database and backups live under %LOCALAPPDATA%\Task Garden, not in this folder.
 Try as new user.cmd opens a separate, empty garden each time.

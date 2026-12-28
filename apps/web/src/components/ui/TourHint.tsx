@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import "./TourHint.css";
@@ -7,7 +7,7 @@ interface Hint {
   target: string;
   step: number;
   total: number;
-  message: string;
+  message: ReactNode;
   next?: () => void;
   label?: string;
   dismiss: () => void;

@@ -83,14 +83,18 @@ try {
     if (screenshots) await page.screenshot({ path: "docs/images/" + name + ".jpg", quality: 89, fullPage: true });
   };
   await page.goto(url);
-  await expect(page.getByRole("heading", { name: /Small tasks/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Your garden grows/ })).toBeVisible();
   await page.locator(".first-run img").evaluate((img) => img.decode());
   await shot("welcome");
   await click("Connect Ollama");
+  const example = page.getByLabel("Example download");
+  await example.selectOption("llama3.2:3b");
+  await expect(page.locator(".guide-command code")).toHaveText("ollama pull llama3.2:3b");
+  await example.selectOption("gemma3:4b");
   if (screenshots) {
     // Never put a user's installed model names or paths into public screenshots.
     await page.route("**/api/settings/local-models", (route) => route.fulfill({json:{
-      preferred_chat_model:"gemma3:4b", models:[{name:"gemma3:4b", usable_for_chat:true}],
+      preferred_chat_model:"gemma3:4b", models:[{name:"gemma3:4b", usable_for_chat:true}, {name:"llama3.2:3b", usable_for_chat:true}],
     }}));
     await click("Refresh models");
     await page.getByLabel("Choose your model").selectOption("gemma3:4b");
@@ -121,7 +125,11 @@ try {
     assert.equal((await get("tasks")).items[0].status, "completed");
   }
   await click("Capture");
+  await click("Show me around");
+  await expect(page.locator("[data-coached]")).toHaveAttribute("aria-label", "Note or transcript");
   await page.getByLabel("Note or transcript").fill("Pick up seeds");
+  await expect(page.locator("[data-coached]")).toHaveText("Set up Ollama");
+  await click("Close tour");
   await click("Save note");
   await expect(page.getByText("Note saved", { exact:false })).toBeVisible();
   assert.equal((await get("entries")).items.length, 1);
@@ -137,9 +145,17 @@ try {
     await click("Save and open Capture");
     await expect(page).toHaveURL(/#capture$/);
     assert.equal((await get("settings")).extraction_model, "gemma3:4b");
+    await page.getByLabel("Note or transcript").fill("Return the library books tomorrow. Pick up six bananas.");
+    await click("Show me around");
+    await expect(page.locator("[data-coached]")).toHaveText("Extract tasks");
     await click("Extract tasks");
     await expect(page.getByRole("heading", { name:"Suggested tasks" })).toBeVisible({ timeout: 95000 });
     assert.equal((await get("tasks")).items.length, 1);
+    await expect(page.locator(".review-card__header input").first()).toHaveAttribute("data-coached", "");
+    await expect(page.locator(".tg-guide a")).toHaveAttribute("href", /#choosing-a-local-model$/);
+    await shot("review-tour");
+    await click("Next");
+    await expect(page.locator("[data-coached]")).toHaveText("Add Tasks");
     await click("Add Tasks");
     await expect(page).toHaveURL(/#inbox$/);
     assert((await get("tasks")).items.length > 1);
@@ -171,6 +187,7 @@ try {
   await click("Garden");
   await expect(page.locator(".garden-renderer")).toBeVisible();
   await page.locator(".spring-painting[data-visible=true]").evaluate(img => img.decode());
+  if (screenshots) await page.screenshot({path: "docs/images/garden.jpg", quality: 90});
   assert.deepEqual(errors, []);
   await page.close();
   await stop();

@@ -14,8 +14,8 @@ jobs:
         shell: pwsh
         run: |
           $zip = Join-Path $env:RUNNER_TEMP 'Task-Garden-Windows-x64.zip'
-          Invoke-WebRequest -Uri 'https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.1/Task-Garden-Windows-x64.zip' -OutFile $zip
-          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '255099bcc74bfdaec5d13a8e35d1883dcf2a88c4b31bbf5ff7941747167a66a5') {
+          Invoke-WebRequest -Uri 'https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.2/Task-Garden-Windows-x64.zip' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '53069a30ac9e0434ec1e080015e43cf1fb8eec10c6d7440fc1ffa4d10f21f5f3') {
             throw "Release checksum mismatch"
           }
           Expand-Archive -LiteralPath $zip -DestinationPath "$env:RUNNER_TEMP\Extracted app"

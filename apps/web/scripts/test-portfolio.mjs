@@ -78,7 +78,7 @@ try {
     };
     await expect(page.getByText(/recorded AI suggestions/i)).toBeVisible();
     await expect(page.getByRole("link", { name: "Download for Windows" })).toHaveAttribute("href",
-      "https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.1/Task-Garden-Windows-x64.zip");
+      "https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.2/Task-Garden-Windows-x64.zip");
     await screen("start");
     await button("Walk through the demo").click();
     await hint(".source");
@@ -88,6 +88,7 @@ try {
     await target.click();
     await hint('[aria-label="Task title 2"]');
     await expect(target).toHaveValue("Buy bananas");
+    await expect(page.locator(".tg-guide a")).toHaveAttribute("href", "https://github.com/ivangris/task-garden/blob/main/README.md#choosing-a-local-model");
     await screen("review");
     await target.fill(" ");
     await expect(button("Add Tasks")).toBeDisabled();

@@ -13,9 +13,11 @@ type GuideProps = {
   onFinish: (model?: string) => Promise<void>;
 };
 
-const pullCommand = "ollama pull gemma3:4b";
+const modelGuide = "https://github.com/ivangris/task-garden/blob/main/README.md#choosing-a-local-model";
 
 export function OllamaGuide({ settings, models, onRefresh, onFinish }: GuideProps) {
+  const [example, setExample] = useState("gemma3:4b");
+  const pullCommand = "ollama pull " + example;
   const [choice, setChoice] = useState(settings.extraction_model);
   const [busy, setBusy] = useState<"refresh" | "test" | "save" | null>(null);
   const [tested, setTested] = useState("");
@@ -55,13 +57,24 @@ export function OllamaGuide({ settings, models, onRefresh, onFinish }: GuideProp
       <ol>
         <li>
           <strong>Install and open Ollama</strong>
-          <p>Already have Ollama and a model? Skip to step 3.</p>
+          <p>Ollama runs the model you choose on your PC. Already have both? Skip to step 3.</p>
           <a href="https://ollama.com/download" target="_blank" rel="noreferrer">Download Ollama <ExternalLink size={14} /></a>
         </li>
         <li>
           <strong>Download a local chat model</strong>
-          <p>Run this in PowerShell or Terminal for Gemma 3 (3.4 GB), or use
-            a <a href="https://ollama.com/library" target="_blank" rel="noreferrer">different local model</a> by replacing <code>gemma3:4b</code>. Avoid cloud tags.</p>
+          <p>Pick an example below or browse the <a href="https://ollama.com/library" target="_blank" rel="noreferrer">Ollama library</a>.
+            {" "}<a href={modelGuide} target="_blank" rel="noreferrer">Which model should I try?</a></p>
+          <div className="guide-picker">
+            <select aria-label="Example download" value={example} onChange={event => {
+              setExample(event.target.value);
+              setCopyLabel("Copy");
+            }}>
+              <option value="gemma3:4b">Gemma 3 4B (3.4 GB)</option>
+              <option value="llama3.2:3b">Llama 3.2 3B (2 GB)</option>
+              <option value="gemma3:1b">Gemma 3 1B (806 MB)</option>
+            </select>
+          </div>
+          <p>Copy this command into PowerShell and press Enter.</p>
           <div className="guide-command">
             <code>{pullCommand}</code>
             <button type="button" onClick={async () => {
@@ -90,7 +103,7 @@ export function OllamaGuide({ settings, models, onRefresh, onFinish }: GuideProp
       <div role="status" className={ready ? "guide-ok" : "guide-error"}>
         {busy === "test" ? "Testing extraction. The first run can take a minute." : message}
       </div>
-      {ready && <p>In Capture, type a note, extract tasks and review each suggestion before choosing <b>Add tasks</b>.</p>}
+      {ready && <p>In Capture, choose <b>Show me around</b> for help reviewing your first note.</p>}
       <button className="primary-button" type="button" disabled={!!busy || !model}
         onClick={() => void run(ready ? "save" : "test")}>
         {ready ? <><Check size={17} /> Save and open Capture</> : busy === "test" ? "Testing..." : "Test model"}
@@ -115,18 +128,18 @@ export function FirstRun(props: GuideProps) {
           <button className="guide-back" type="button" onClick={() => setGuide(false)}><ArrowLeft size={15} /> Back</button>
           <OllamaGuide {...props} />
         </> : <>
-          <h1>Small tasks.<br /><em>A garden in bloom.</em></h1>
+          <h1>Your garden grows <em>as you work.</em></h1>
           <p>Start with a dry desert spring. Every task you finish helps bring it back to life.</p>
           <div className="first-run__choices">
             <button className="primary-button" type="button" disabled={saving} onClick={() => setGuide(true)}>
               Connect Ollama <ArrowRight size={18} />
             </button>
-            <p>Turn notes into task suggestions with a model on your computer. You decide what to add.</p>
+            <p>Choose a model to suggest tasks from your notes. You decide what to add.</p>
             <button className="secondary-button" type="button" disabled={saving} onClick={async () => {
               setSaving(true);
               try { await props.onFinish(); } catch { setError(true); setSaving(false); }
             }}>Start manually</button>
-            <p>Add tasks in Inbox. You can set up AI later in Settings.</p>
+            <p>No AI or extra downloads needed. You can connect a model later in Settings.</p>
             {error && <div role="alert">Could not save your choice. Check the app window and try again.</div>}
           </div>
           <div className="first-run__foot"><Laptop size={17} /> Saved on this computer. No account needed.</div>

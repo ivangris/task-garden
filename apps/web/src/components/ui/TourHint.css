@@ -36,3 +36,11 @@
 .tg-guide-head button { margin-right: -8px; background: transparent; padding: 7px; color: inherit; display: flex; }
 .tg-guide-head button:hover { background: #dde8c8; color: #16332a; }
 .tg-guide button:focus-visible { outline: 2px solid #214d39; outline-offset: 2px; }
+.tg-guide p a {
+  display: inline;
+  min-height: 0;
+  color: #235c39;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 650;
+}

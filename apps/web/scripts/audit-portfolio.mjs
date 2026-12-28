@@ -7,7 +7,8 @@ const files = (await readdir(dist, { recursive: true, withFileTypes: true })).fi
 const paintings = new Set(["dry-basin", "first-water", "new-growth", "superbloom"]);
 const links = [
   "https://ollama.com/download/windows",
-  "https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.1/Task-Garden-Windows-x64.zip",
+  "https://github.com/ivangris/task-garden/blob/main/README.md#choosing-a-local-model",
+  "https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.2/Task-Garden-Windows-x64.zip",
   "https://github.com/ivangris/task-garden/blob/main/README.md",
 ];
 const checks = {

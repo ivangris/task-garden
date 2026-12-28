@@ -4,11 +4,13 @@ Turn a messy note into tasks you can edit, then watch a painted desert spring co
 
 **[Try the live demo in your browser](https://task-garden-sunstone.glovedyarrow8.chatgpt.site/)**
 
-Follow the tour to turn tomorrow’s errands into tasks, or choose **Try your own note** to make a checklist. Neither requires an account or installation. Supported browsers can also run English dictation and AI suggestions on your device, with an optional download.
+Follow the guided example or choose **Try your own note** for a checklist. No sign-in or installation is needed. The demo forgets your list when you reload. On supported desktop browsers, you can also try on-device English dictation and AI suggestions. The browser may need to download a speech pack or model first.
 
-**[Download for Windows x64 (ZIP, 26 MB)](https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.1/Task-Garden-Windows-x64.zip)** · [Release notes and checksum](https://github.com/ivangris/task-garden/releases/tag/v0.1.0-beta.1)
+**[Download for Windows x64 (ZIP, 26 MB)](https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.2/Task-Garden-Windows-x64.zip)** · [Release notes and checksum](https://github.com/ivangris/task-garden/releases/tag/v0.1.0-beta.2)
 
-The Windows beta runs on your PC without a subscription, API key or developer tools.
+**Beta 2 is for Windows x64. There’s no mobile app yet.** You can explore the demo on a phone, but mobile dictation and AI aren’t supported. The full app saves your work on your PC without a subscription or API key.
+
+[Take the Capture tour](#get-the-windows-app) · [Choose a local model](#choosing-a-local-model) · [Set up voice notes](#local-dictation-setup) · [Update from Beta 1](#your-data-and-updates)
 
 ![Task Garden welcome screen showing Sunstone Spring and the two ways to start](docs/images/welcome.jpg)
 
@@ -17,18 +19,21 @@ The Windows beta runs on your PC without a subscription, API key or developer to
 1. Download **Task-Garden-Windows-x64.zip** using the link above. The **Source code** files on GitHub are for developers.
 2. Right-click the ZIP and select **Extract All**. Open the extracted **Task Garden** folder. Keep the files together.
 3. Double-click **Task Garden.exe**. A small window opens, then your browser shows Task Garden. Leave the small window open while you work. Your browser is the interface for the app on your PC.
-4. Choose **Start manually**. In **Inbox**, choose **Add manually**, enter *Water the mint*, then **Create Task**. Mark it complete and open **Garden**. Use **Preview growth** to see all four garden stages without changing your progress.
+4. Choose **Start manually** to work without AI, or [connect a model](#connect-your-own-ollama-model). Open **Capture → Show me around** for a guided introduction using your own note.
+5. In **Inbox**, choose **Add manually**, enter *Water the mint*, then **Create Task**. Mark it complete and open **Garden**. Use **Preview growth** to see all four garden stages without changing your progress.
+
+![A new garden starts at the Dry Basin in Sunstone Spring](docs/images/garden.jpg)
 
 To quit, click the small window and press **Ctrl+C**. To continue where you left off, open **Task Garden.exe** again. Closing the browser tab alone doesn't quit the app.
 
-**Want a fresh start for a demonstration?** Open **Try as new user.cmd** instead. Each launch creates a separate, empty garden. It doesn't erase or show your regular tasks. To share Task Garden, send the [download link](https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.1/Task-Garden-Windows-x64.zip), not your own files.
+**Want a fresh start for a demonstration?** Open **Try as new user.cmd** instead. Each launch creates a separate, empty garden. It doesn't erase or show your regular tasks. To share Task Garden, send the [download link](https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.2/Task-Garden-Windows-x64.zip), not your own files.
 
 <details>
 <summary>Windows warnings, download verification and launch help</summary>
 
 This beta is **not code-signed**. Windows may warn you about an unknown publisher. Keep Windows protections enabled. If you're unsure about a download, don't run it.
 
-The [independent Windows check](https://github.com/ivangris/task-garden/actions/runs/52218654399) downloaded the published ZIP, matched its SHA-256, opened the packaged app in a new profile, saved a note, completed a task, loaded the garden and checked saved work after restart. This is a functional test, not a security certification.
+The [Windows download check](https://github.com/ivangris/task-garden/actions/workflows/windows-release.yml) tests the published ZIP on a separate Windows runner. It’s a functional check, not a security certification.
 
 To compare your file with the release, open PowerShell in the download folder and run:
 
@@ -36,31 +41,41 @@ To compare your file with the release, open PowerShell in the download folder an
 Get-FileHash .\Task-Garden-Windows-x64.zip -Algorithm SHA256
 ```
 
-Expected SHA-256 for **0.1.0 Beta 1**: `255099bcc74bfdaec5d13a8e35d1883dcf2a88c4b31bbf5ff7941747167a66a5`. If it differs, don't open the file.
+Expected SHA-256 for **0.1.0 Beta 2**: `53069a30ac9e0434ec1e080015e43cf1fb8eec10c6d7440fc1ffa4d10f21f5f3`. If it differs, don't open the file.
 
 If your browser doesn't open, copy the address printed after **Task Garden** in the small window into your browser. If the app is already running, return to that window rather than starting a second copy. If files are missing, extract the entire ZIP again.
 
 </details>
 
+## Choosing a local model
+
+A **model** is the part that reads a note and suggests tasks. A **local** model does that work on your PC instead of sending your note to an online AI service. You need internet to download it, then your computer supplies the memory and processing power. **Ollama** is the program the Windows app uses to run these models. **Gemma** is one model family, not a requirement.
+
+You can skip both and work manually. If you want AI in the Windows app, this beta connects to Ollama. The browser demo uses a separate built-in browser model when available; it never connects to your PC’s Ollama service.
+
+| If you want… | Try this model | Approximate download |
+| --- | --- | ---: |
+| The model used for the recorded tour | [Gemma 3 4B](https://ollama.com/library/gemma3:4b) | 3.4 GB |
+| A smaller option from a different family | [Llama 3.2 3B](https://ollama.com/library/llama3.2:3b) | 2 GB |
+| The smallest of these downloads | [Gemma 3 1B](https://ollama.com/library/gemma3:1b) | 806 MB |
+
+These are download sizes, not memory requirements. Smaller models often run faster on modest PCs but may miss details. A bigger model can still make mistakes. You can also choose another compatible local chat model from the [Ollama library](https://ollama.com/library). Avoid cloud models, which run elsewhere, and embedding models, which don’t write task lists.
+
+**How do I compare them?** Try the same note with each: *Return the library books tomorrow. Pick up two bananas. Actually, make that six.* Check for both errands, the date and the corrected quantity. In the screenshot below, the suggestion left out “six”. Edit the title before you choose **Add Tasks**. To try another model, use **Settings → Ollama setup**.
+
+![The guided Capture screen points to an editable suggestion. The note asks for six bananas but the second suggested title omits the quantity.](docs/images/review-tour.jpg)
+
 ## Connect your own Ollama model
 
-**Optional.** For typed notes and manual tasks, you're already set. To get suggestions, choose **Connect Ollama** on first launch or **Settings → Ollama setup** later.
-
 1. [Install Ollama for Windows](https://ollama.com/download/windows) and open it. Keep it running on the same PC.
-2. Open **PowerShell** from the Windows Start menu. Run these commands one at a time. Already have a local chat model? Skip the first command.
+2. Choose **Connect Ollama** on first launch, or **Settings → Ollama setup** later. Under **Download a local chat model**, select one example. This changes the command, not your installed models.
+3. Choose **Copy**, open **PowerShell** from the Windows Start menu, paste the command and press Enter. Wait for it to finish. If you already have a compatible model, skip this download.
+4. Choose **Refresh models**, pick the installed model and click **Test model**. The test uses a short sample about watering basil, not your notes. It doesn’t save a task.
+5. Choose **Save and open Capture**. Select **Show me around**, type a note, then choose **Extract tasks**. Edit or reject suggestions before choosing **Add Tasks**.
 
-   ```powershell
-   ollama pull gemma3:4b
-   ollama list
-   ```
+![Beta 2 setup with the example download picker, copyable command, installed model list and Test model button](docs/images/ollama-setup.jpg)
 
-   [Gemma 3 4B](https://ollama.com/library/gemma3:4b) is one example. You can use another [local chat model](https://ollama.com/library) that fits your computer and supports structured output. Avoid cloud and embedding models.
-3. In Task Garden, choose **Refresh models**, select a model and choose **Test model**. This tries a short example about watering basil. It doesn't use your notes or save a task.
-4. Choose **Save and open Capture**. Type *Water the mint tomorrow and pick up potting soil.* Select **Extract tasks**. Edit or reject suggestions, then choose **Add Tasks**. Only the tasks you approve go into Inbox.
-
-![Ollama setup with a local model selected and the Test model button](docs/images/ollama-setup.jpg)
-
-**No models listed?** Reopen PowerShell after installation, check that `ollama list` shows a local model, then refresh. If the test times out, let the model finish loading or try a smaller model. You can switch back to **Manual (no AI)** under **Settings → Extraction provider**.
+**No models listed?** Run `ollama list` in a new PowerShell window and refresh the list. If the test times out, let the model finish loading or try a smaller one. To turn suggestions off, choose **Settings → Extraction provider → Manual (no AI)** and save.
 
 ## Local dictation setup
 
