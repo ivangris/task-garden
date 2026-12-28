@@ -9,6 +9,7 @@ import { chromium, expect } from "@playwright/test";
 const executable = resolve(process.argv[2]);
 const live = process.argv.includes("--ollama");
 const screenshots = process.argv.includes("--screenshots");
+const standalone = process.argv.includes("--standalone");
 let url;
 const folder = resolve("output/desktop-checks");
 mkdirSync(folder, { recursive: true });
@@ -19,9 +20,17 @@ async function stop() {
 }
 async function start(trial) {
   url = trial ? "http://127.0.0.1:8766" : "http://127.0.0.1:8765";
+  const env = { ...process.env, LOCALAPPDATA: profile, TASK_GARDEN_DATABASE_URL: "invalid://must-not-be-used" };
+  if (standalone) {
+    for (const key of Object.keys(env)) {
+      if (/^(path$|python|node|virtual_env|ollama)/i.test(key)) delete env[key];
+    }
+    env.PATH = [resolve(env.SystemRoot, "System32"), env.SystemRoot].join(";");
+  }
   child = spawn(executable, trial ? ["--no-browser", "--try-new"] : ["--no-browser"], {
     windowsHide: true,
-    env: { ...process.env, LOCALAPPDATA: profile, TASK_GARDEN_DATABASE_URL: "invalid://must-not-be-used" },
+    cwd: profile,
+    env,
   });
   child.stderr.on("data", (data) => process.stderr.write(data));
   let output = "";
@@ -87,6 +96,11 @@ try {
   await page.getByLabel("Title").fill("Water the mint");
   await click("Create Task");
   await expect(page.getByText("Water the mint")).toBeVisible();
+  if (standalone) {
+    await click("Complete");
+    await expect(page.getByText("Water the mint")).toHaveCount(0);
+    assert.equal((await get("tasks")).items[0].status, "completed");
+  }
   await click("Capture");
   await page.getByLabel("Note or transcript").fill("Pick up seeds");
   await click("Save note");
@@ -113,6 +127,7 @@ try {
   }
   await click("Garden");
   await expect(page.locator(".garden-renderer")).toBeVisible();
+  await page.locator(".spring-painting[data-visible=true]").evaluate(img => img.decode());
   assert.deepEqual(errors, []);
   await page.close();
   await stop();

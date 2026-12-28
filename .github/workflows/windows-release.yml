@@ -1,0 +1,32 @@
+name: Windows download check
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  installed-app:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify the public release, not a source build
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'Task-Garden-Windows-x64.zip'
+          Invoke-WebRequest -Uri 'https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.1/Task-Garden-Windows-x64.zip' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '255099bcc74bfdaec5d13a8e35d1883dcf2a88c4b31bbf5ff7941747167a66a5') {
+            throw "Release checksum mismatch"
+          }
+          Expand-Archive -LiteralPath $zip -DestinationPath "$env:RUNNER_TEMP\Extracted app"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install browser test tools only
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install chromium
+      - name: Check the extracted executable in an independent profile without development tools on its PATH
+        shell: pwsh
+        run: |
+          node scripts/check-windows.mjs "$env:RUNNER_TEMP\Extracted app\Task Garden\Task Garden.exe" --standalone
