@@ -91,7 +91,12 @@ test("core local workflow smoke test", async ({ page, request }) => {
   await expect(page.getByRole("button", { name: /^This Week/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Completed/ })).toHaveCount(0);
 
+  await page.getByRole("button", { name: "Show me around" }).click();
+  await expect(page.locator("[data-coached]")).toHaveAttribute("aria-label", "Note or transcript");
   await page.getByPlaceholder("Speak naturally, or write a quick note.").fill(names.typedNote);
+  await expect(page.locator("[data-coached]")).toHaveText("Extract tasks");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-coached]")).toHaveCount(0);
   await page.getByRole("button", { name: "Tasks", exact: true }).click();
   await expect(page).toHaveURL(/#tasks$/);
   await page.goBack();
@@ -103,7 +108,12 @@ test("core local workflow smoke test", async ({ page, request }) => {
   await page.getByRole("button", { name: "Extract tasks" }).click();
   await expect(page.getByRole("heading", { name: "Suggested tasks" })).toBeVisible();
   const firstTitle = page.getByLabel("Task title").first();
+  await page.getByRole("button", { name: "Show me around" }).click();
+  await expect(page.locator("[data-coached]")).toHaveValue(await firstTitle.inputValue());
   await firstTitle.fill("Edited " + runId);
+  await page.locator(".tg-guide-next").click();
+  await expect(page.locator("[data-coached]")).toHaveText("Add Tasks");
+  await page.getByRole("button", { name: "Close tour" }).click();
   await page.getByRole("button", { name: "Projects", exact: true }).click();
   await page.getByRole("button", { name: "Capture", exact: true }).click();
   await expect(firstTitle).toHaveValue("Edited " + runId);
@@ -164,6 +174,7 @@ test("core local workflow smoke test", async ({ page, request }) => {
   await keepCard.getByRole("button", { name: "Delete" }).click();
   await keepCard.getByRole("button", { name: "Delete project" }).click();
   await expect(keepCard).toHaveCount(0);
+  await expect(page.getByText("Project deleted. 1 task kept unassigned.", { exact: true })).toBeVisible();
   const keptTasks = await (await request.get(`${apiBaseUrl}/tasks`)).json();
   expect(keptTasks.items.find((task: { title: string }) => task.title === names.keepTask)?.project_id).toBeNull();
 

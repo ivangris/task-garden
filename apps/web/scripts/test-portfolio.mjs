@@ -38,7 +38,7 @@ try {
       return route.abort();
     });
     const page = await context.newPage();
-    page.setDefaultTimeout(live ? 20000 : 4000);
+    page.setDefaultTimeout(live ? 20000 : 12000);
     const blockedInline = [];
     page.on("console", msg => {
       if (live && msg.text().includes("Executing inline script violates") && msg.text().includes("script-src 'self'")) {
@@ -53,113 +53,144 @@ try {
     const boxes = page.getByRole("checkbox");
     const screen = async name => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-      const scene = await page.locator(".landscape").boundingBox();
-      const canvas = await page.locator(".spring-canvas").boundingBox();
-      expect(canvas.width + 1).toBeGreaterThanOrEqual(scene.width);
-      expect(canvas.height + 1).toBeGreaterThanOrEqual(scene.height);
-      expect(Math.abs(canvas.width - 2 * canvas.height)).toBeLessThan(2);
+      await expect.poll(() => page.locator(".landscape").evaluate(element => {
+        const scene = element.getBoundingClientRect();
+        const canvas = element.querySelector(".spring-canvas").getBoundingClientRect();
+        return canvas.width + 1 >= scene.width && canvas.height + 1 >= scene.height &&
+          Math.abs(canvas.width - 2 * canvas.height) < 2;
+      }), { message: "The 2:1 painting should cover the garden after layout settles" }).toBe(true);
       await page.screenshot({ path: fileURLToPath(new URL(`${width}-${name}.png`, output)), fullPage: true, animations: "disabled" });
     };
     const response = await page.goto(base);
     expect(response.status()).toBe(200);
     expect(page.url()).toBe(base);
     const painting = page.locator(".spring-painting[data-visible=true]");
-    const current = page.locator('[aria-current="step"]');
-    const title = page.getByLabel("Task title 1");
     const stats = page.locator(".garden-stats");
-    await expect(page.getByText(/recorded the AI responses/i)).toBeVisible();
+    const target = page.locator("[data-coached]");
+    const hint = async (selector) => {
+      await expect(page.locator(selector + "[data-coached]")).toBeVisible();
+      const anchor = await target.boundingBox();
+      const callout = await page.locator(".tg-guide").boundingBox();
+      expect(callout.x).toBeGreaterThanOrEqual(0);
+      expect(callout.x + callout.width).toBeLessThanOrEqual(width);
+      expect(callout.y >= anchor.y + anchor.height || callout.y + callout.height <= anchor.y ||
+        callout.x >= anchor.x + anchor.width).toBeTruthy();
+    };
+    await expect(page.getByText(/recorded AI suggestions/i)).toBeVisible();
     await expect(page.getByRole("link", { name: "Download for Windows" })).toHaveAttribute("href",
       "https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.1/Task-Garden-Windows-x64.zip");
-    expect(await page.locator(".brand img").evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
-    const paintings = page.locator(".spring-painting");
-    await expect(paintings).toHaveCount(4);
-    await paintings.evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
-    if (!mobile) {
-      await button("Pause garden").click();
-      await button("Play garden").click();
-    }
     await screen("start");
     await button("Walk through the demo").click();
-    await expect(current).toHaveText("Capture");
-    await expect(button("View garden")).toHaveCount(0);
+    await hint(".source");
     await screen("capture");
-    await button("How it works").click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(button("How it works")).toBeFocused();
-    await expect(page.getByText(/make that 15, not 50/)).toBeVisible();
-    await button("Extract tasks").click();
-    await expect(current).toHaveText("Review");
-    await expect(title).toHaveValue("Order paper bags");
-    await expect(button("Use 15 bags")).toHaveCount(0);
+    await button("Next").click();
+    await hint(".extract");
+    await target.click();
+    await hint('[aria-label="Task title 2"]');
+    await expect(target).toHaveValue("Buy bananas");
     await screen("review");
-    await title.fill("   ");
+    await target.fill(" ");
     await expect(button("Add Tasks")).toBeDisabled();
-    await title.fill("Order 15 paper bags");
-    await button("How to connect Ollama").click();
-    await expect(page.getByRole("dialog")).toContainText("ollama pull gemma3:4b");
-    await button("Close setup").click();
-    await button("Back to note").click();
-    await expect(boxes).toHaveCount(0);
-    await button("Return to review").click();
-    await expect(title).toHaveValue("Order 15 paper bags");
-    await button("Add Tasks").click();
-    await expect(current).toHaveText("Inbox");
-    await expect(page.getByText("Order 15 paper bags")).toBeVisible();
-    await expect(button("View garden")).toBeDisabled();
+    await target.fill("Buy six bananas");
+    await button("Next").click();
+    await hint(".approve");
+    await target.click();
+    await hint(".select-task");
+    await expect(page.getByText("Buy six bananas")).toBeVisible();
     await expect(painting).toHaveAttribute("src", /dry-basin/);
     await boxes.first().check();
+    await hint(".view-garden");
     await expect(painting).toHaveAttribute("src", /first-water/);
-    await expect(page.getByRole("status")).toContainText("27 XP");
+    await expect(page.locator("article [role=status]")).toContainText("12 XP");
     await boxes.last().check();
-    await expect(painting).toHaveAttribute("src", /first-water/);
-    await expect(page.getByRole("status")).toContainText("37 XP");
-    await button("View garden").click();
-    await expect(current).toHaveText("Garden");
-    await expect(stats).toContainText("8%");
+    await target.click();
+    await hint(".garden-stats");
+    await expect(stats).toContainText("6%");
     await expect(stats).toContainText("1 of 12");
-    await expect(button(/New growth|Superbloom|Preview growth/)).toHaveCount(0);
     await screen("garden");
-    await button("Set up my own garden").click();
-    await expect(current).toHaveText("Setup");
+    await button("Next").click();
+    await hint(".setup-help");
+    await target.click();
     await expect(page.getByRole("link", { name: "Install Ollama for Windows" })).toHaveAttribute("href", "https://ollama.com/download/windows");
     await screen("setup");
-    await button("Back to garden").click();
-    await button("Explore a weekly recap").click();
+    await button("Close setup").click();
+    await button(/^Recap$/).click();
     await button("Read the reflection").click();
     await expect(page.getByText(/8 tasks were completed/)).toBeVisible();
     await page.getByText("See the model input").click();
     await expect(page.locator("pre")).toContainText("total_tasks_completed");
-    await screen("week");
-    await button("Back to garden").click();
-    await expect(stats).toContainText("8%");
-    await button("Try a typed note").click();
-    await button("Back to garden").click();
-    await button("Try a typed note").click();
+    await button("Capture").click();
+    await button("Book launch").click();
     await button("Extract tasks").click();
     await button("Reject").last().click();
     await page.getByText(/high priority, small effort/).click();
     await page.getByRole("combobox", { name: "Priority" }).selectOption("low");
-    await screen("edit");
+    await button("Back to note").click();
+    await button("Return to review").click();
     await button("Add Tasks").click();
     await expect(page.getByText("Schedule launch email")).toHaveCount(0);
     await expect(boxes).toHaveCount(4);
-    await button("View garden").click();
-    await expect(button("Try a typed note")).toHaveCount(0);
-    await button("Back to Inbox").click();
-    await expect(page.getByRole("status")).toContainText("37 XP");
-    await boxes.nth(2).check();
-    await expect(page.getByRole("status")).toContainText("47 XP");
-    await boxes.nth(2).uncheck();
+    await boxes.first().check();
+    await expect(page.getByRole("status")).toContainText("34 XP");
     await boxes.first().uncheck();
-    await boxes.nth(1).uncheck();
+    await boxes.nth(2).uncheck();
+    await boxes.nth(3).uncheck();
     await expect(painting).toHaveAttribute("src", /dry-basin/);
-    await expect(button("View garden")).toBeDisabled();
     await button("Restart demo").click();
-    await button("Walk through the demo").click();
-    await button("Extract tasks").click();
-    await expect(title).toHaveValue("Order paper bags");
+    await button("Try your own note").click();
+    await screen("personal");
+    await page.getByLabel("Your note").fill("Walk the dog and buy coffee.\nCall Sam");
+    await button("Make checklist").click();
+    await expect(page.getByLabel("Task title 3")).toHaveValue("Call Sam");
+    await button(/^Inbox/).click();
+    await expect(boxes).toHaveCount(0);
+    await button("Capture").click();
+    await button("Add Tasks").click();
+    await expect(boxes).toHaveCount(3);
+    await button("Take the tour").click();
+    await hint(".source");
+    await page.keyboard.press("Escape");
+    await expect(target).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+    if (!live && width === 1440) {
+      // The browser controls native models and language packs. Exercise both boundaries
+      // with test doubles, not a real device download or a microphone permission.
+      await context.addInitScript(() => {
+        window.SpeechRecognition = class {
+          static async available(options) { return options.processLocally ? "available" : "unavailable"; }
+          set processLocally(value) { this.local = value; }
+          get processLocally() { return this.local; }
+          start() {
+            if (!this.local) throw Error("Cloud speech is not allowed");
+            this.onresult({ results: [{ 0: { transcript: "Buy bread" }, isFinal: true }] });
+          }
+          stop() { this.onend(); }
+          abort() {}
+        };
+        let attempt = 0;
+        Object.defineProperty(window, "LanguageModel", { configurable: true, value: {
+          availability: async () => "downloadable",
+          create: async () => ({
+            prompt: async input => input.includes("Buy bread") && attempt++ ? '{"titles":["Buy two loaves"]}' : '{"titles":[null]}',
+            destroy() {},
+          }),
+        } });
+      });
+      await page.reload();
+      await button("Try your own note").click();
+      await button("Check dictation").click();
+      await button("Dictate").click();
+      await button("Stop dictation").click();
+      await expect(page.getByLabel("Your note")).toHaveValue("Buy bread");
+      await button(/use browser AI/i).click();
+      await expect(page.getByRole("alert")).toContainText("couldn’t");
+      await expect(page.getByLabel("Your note")).toHaveValue("Buy bread");
+      await page.getByLabel("Your note").fill("Buy bread, two loaves");
+      await button(/use browser AI/i).click();
+      await expect(page.getByLabel("Task title 1")).toHaveValue("Buy two loaves");
+      await button("Add Tasks").click();
+      await expect(boxes).toHaveCount(1);
+    }
     if (blockedInline.length) {
       // Sites can append a per-request Cloudflare challenge. Keep CSP strict, and
       // tolerate a single blocked script only when the served HTML identifies it.

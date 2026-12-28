@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { TourHint } from "../ui/TourHint";
 import { PromptInputBox } from "../ui/ai-prompt-box";
 import { formatDate, toApiDate, toDateInputValue } from "../../features/tasks/task-utils";
 import type {
@@ -63,6 +64,7 @@ export function CaptureScreen({
   onConfirmExtraction,
   onArchiveEntry,
 }: CaptureScreenProps): JSX.Element {
+  const [tour, setTour] = useState<"off" | "guide" | "confirm">("off");
   const [rawText, setRawText] = useState("");
   const [sourceType, setSourceType] = useState<"typed" | "pasted">("typed");
   const [savedEntry, setSavedEntry] = useState<RawEntry | null>(null);
@@ -88,6 +90,7 @@ export function CaptureScreen({
   const visibleRef = useRef(visible);
   useEffect(() => {
     visibleRef.current = visible;
+    if (!visible) setTour("off");
     if (!visible && recorderRef.current?.state === "recording") {
       recorderRef.current.stop();
       stopAudioMonitoring();
@@ -312,6 +315,8 @@ export function CaptureScreen({
     setReviewDrafts((current) => current.map((candidate) => (candidate.id === candidateId ? { ...candidate, ...updates } : candidate)));
   }
 
+  const reviewing = activeExtraction && !stale && reviewDrafts.length > 0;
+  const dismiss = () => setTour("off");
   const statusText = busy === "adding" ? "Adding tasks to Inbox..." :
     busy === "extracting" ? (canExtract ? "Finding tasks..." : "Saving note...") :
     recordingState === "requesting" ? "Waiting for microphone access..." :
@@ -322,6 +327,22 @@ export function CaptureScreen({
 
   return (
     <section className="workspace capture-workspace">
+      {visible && tour !== "off" && !locked && !isRecording && (
+        reviewing ? tour === "confirm" ?
+          <TourHint step={4} total={4} target=".review-surface .form-actions button" dismiss={dismiss}
+            message="Choose Add Tasks when you’re ready. Only the suggestions you keep will go to your Inbox." /> :
+          <TourHint step={3} total={4} target=".review-card__header input" dismiss={dismiss} next={() => setTour("confirm")}
+            message="Check the title against your note. You can edit it here or reject a suggestion you don’t need." />
+        : !rawText.trim() ?
+          <TourHint step={1} total={canExtract ? 4 : 2} target=".ai-prompt-box__textarea" dismiss={dismiss}
+            message={canRecord ? "Type a note here, or use Record and speak. Try listing a couple of errands you need to run."
+              : "Type a note here. Try listing a couple of errands you need to run."} />
+        : !canExtract ?
+          <TourHint step={2} total={2} target=".capture-status .setup-link" dismiss={dismiss}
+            message="Save note works without AI. To turn notes into suggestions, open Set up Ollama. You can also add tasks manually in Inbox." />
+        : <TourHint step={2} total={4} target=".ai-prompt-box__send-button" dismiss={dismiss}
+            message="Finish writing, then choose this button to save your note and review the suggested tasks before adding them." />
+      )}
       {micError ? <div className="error-banner">{micError}</div> : null}
 
       <div className="screen-grid screen-grid--capture">
@@ -329,6 +350,10 @@ export function CaptureScreen({
           <div className="composer-shell">
             <div className="composer-shell__header">
               <h1>What’s on your mind?</h1>
+              <button className="secondary-button secondary-button--ghost" type="button" disabled={locked || isRecording}
+                onClick={() => setTour(tour === "off" ? "guide" : "off")}>
+                {tour === "off" ? "Show me around" : "End tour"}
+              </button>
               {savedEntry && (
                 <button type="button" className="secondary-button" disabled={locked || isRecording}
                   onClick={() => {

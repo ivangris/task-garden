@@ -60,7 +60,7 @@ button svg, a svg, h2 svg { width: 20px; height: 20px; flex: none; stroke-width:
 }
 .pause { right: 1.25rem; top: 1.25rem; }
 .pause:hover { background: var(--pine); }
-header, footer, .row, .line, .actions, .select-task, .note-title, .stepper, .stepper ol, .stepper li {
+header, footer, .row, .line, .actions, .select-task, .note-title {
   display: flex; align-items: center; gap: .65rem;
 }
 header, footer { padding: .75rem 3vw; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
@@ -73,13 +73,6 @@ article h1 { text-wrap: balance; }
 article > p { font-size: 1.05rem; max-width: 58ch; }
 article p strong, dialog p strong { color: var(--cream); }
 .actions { flex-wrap: wrap; }
-.stepper { flex-wrap: wrap; gap: .55rem 1.2rem; width: 100%; margin-bottom: .45rem; font-size: .92rem; }
-.stepper > span { color: var(--leaf); font-weight: 600; white-space: nowrap; }
-.stepper ol { flex: 1 1 395px; gap: .4rem; margin: 0; padding: 0; list-style: none; }
-.stepper li { flex: 1; border-top: 3px solid var(--line); padding-top: .48rem; gap: .2rem; color: var(--muted); }
-.stepper [aria-current], .stepper .passed { border-color: var(--leaf); color: var(--leaf); }
-.stepper [aria-current] { font-weight: 700; }
-.stepper svg { width: 14px; height: 14px; }
 .eyebrow, .note-title { color: var(--leaf); font-size: .95rem; font-weight: 600; }
 .note-title svg { width: 18px; }
 .source, ul li { width: 100%; border-radius: 16px; border: 1px solid var(--line); background: #ffffff08; padding: 1rem; }
@@ -103,7 +96,6 @@ select { display: block; width: 100%; }
 .full h1 { font-size: clamp(2rem,3vw,3rem); }
 .full p { grid-column: 1; max-width: 66ch; }
 .full .actions { grid-column: 2; grid-row: 2/4; align-self: center; }
-.full .stepper { grid-column: 1/-1; max-width: 560px; }
 .full .landscape { flex: 1; min-height: 50vw; }
 .full .spring-canvas { height: 100%; width: auto; min-width: 100%; aspect-ratio: 2; }
 dl { display: flex; gap: 1rem; margin-top: 1rem; }
@@ -154,9 +146,6 @@ dialog .setup { margin-block: 1rem; }
   header .brand img { width: 27px; }
   header .quiet { font-size: .9rem; padding-inline: .45rem; gap: .4rem; }
   header .setup-help { order: 2; }
-  .stepper ol { flex-basis: 100%; gap: .3rem; }
-  .stepper li { font-size: .875rem; }
-  .stepper svg { display: none; }
   .source p { font-size: 1.12rem; }
   .garden-stats { width: 94%; justify-content: space-around; padding: .6rem .35rem; border-radius: 19px; bottom: .8rem; }
   .garden-stats div { white-space: normal; padding-inline: .35rem; }
@@ -173,4 +162,38 @@ dialog .setup { margin-block: 1rem; }
 @media (prefers-reduced-motion: reduce) {
   .landscape .spring-life *, .landscape .spring-painting { animation: none; transition: none; }
   .pause { display: none; }
+}
+header nav { display: flex; margin-right: auto; gap: .2rem; }
+header nav button { color: var(--muted); }
+header nav button[aria-current], .sources button[aria-pressed=true] { background: #cfed9820; color: var(--leaf); }
+header nav span { color: var(--peach); font-size: .86rem; }
+.pitch .actions .quiet { padding-inline: .25rem; color: var(--cream); text-decoration: underline; text-underline-offset: 5px; }
+.sources { gap: .25rem; }
+.sources button { padding: .5rem .75rem; font-size: .95rem; }
+.source p, .editor small { overflow-wrap: anywhere; white-space: pre-wrap; }
+.composer { padding: .85rem 1rem .5rem; }
+.composer textarea {
+  border: none; resize: vertical; width: 100%; min-height: 135px; background: transparent;
+  color: var(--cream); font: 1.22rem/1.45 var(--serif); padding: 4px;
+}
+.composer textarea::placeholder { color: var(--muted); opacity: .85; }
+.composer .line { border-top: 1px solid var(--line); margin: .5rem 0 0; padding-top: .35rem; }
+.model { border: 1px solid var(--line); border-radius: 50px; }
+.capabilities { font-size: .94rem; }
+.capabilities p { margin-top: .6rem; }
+article [role=alert] { color: var(--peach); }
+@media (max-width: 1010px) {
+  header nav { order: 4; width: 100%; justify-content: space-between; }
+  header { gap: .35rem; }
+  header nav button { padding-inline: .4rem; font-size: .93rem; gap: .25rem; }
+}
+@media (max-width: 620px) {
+  header .brand { font-size: 1.25rem; }
+  header .brand img { width: 25px; }
+  header .setup-help, header .restart { font-size: .82rem; padding-inline: .25rem; }
+  header .restart { font-size: 0; gap: 0; width: 32px; }
+  header .setup-help svg { display: none; }
+  .sources button { font-size: .88rem; padding-inline: .45rem; }
+  .sources svg { display: none; }
+  .tour:not(.full) .landscape { height: 15svh; }
 }

@@ -4,7 +4,7 @@ Turn a messy note into tasks you can edit, then watch a painted desert spring co
 
 **[Try the live demo in your browser](https://task-garden-sunstone.glovedyarrow8.chatgpt.site/)**
 
-Walk through a night market voice note, correct a suggested task and watch the first pool of water return to your garden. You don’t need an account or a download.
+Follow the tour to turn tomorrow’s errands into tasks, or choose **Try your own note** to make a checklist. Neither requires an account or installation. Supported browsers can also run English dictation and AI suggestions on your device, with an optional download.
 
 **[Download for Windows x64 (ZIP, 26 MB)](https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.1/Task-Garden-Windows-x64.zip)** · [Release notes and checksum](https://github.com/ivangris/task-garden/releases/tag/v0.1.0-beta.1)
 

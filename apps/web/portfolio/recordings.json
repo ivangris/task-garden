@@ -29,23 +29,23 @@
     ]
   },
   "voice": {
-    "script": "For the night market, order fifty paper bags. Wait, make that fifteen, not fifty. And ask June to bring the lanterns. The table is already booked.",
+    "script": "Tomorrow I need to return the library books and pick up two bananas. Actually, make that six bananas. I already paid the electric bill.",
     "transcriber": "whisper.cpp base.en",
-    "input": "For the night market, order 50 paper bags. Wait, make that 15, not 50. And ask June to bring the lanterns. The table is already booked.",
+    "input": "Tomorrow I need to return the library books and pick up two bananas.\n Actually, make that six bananas.\n I already paid the electric bill.",
     "candidates": [
       {
-        "title": "Order paper bags",
+        "title": "Return library books",
         "priority": "medium",
-        "effort": "medium",
+        "effort": "small",
         "energy": "medium",
-        "source_excerpt": "order 50 paper bags"
+        "source_excerpt": "Tomorrow I need to return the library books"
       },
       {
-        "title": "Confirm lanterns",
-        "priority": "low",
+        "title": "Buy bananas",
+        "priority": "medium",
         "effort": "small",
-        "energy": "low",
-        "source_excerpt": "ask June to bring the lanterns"
+        "energy": "medium",
+        "source_excerpt": "pick up two bananas. Actually, make that six bananas"
       }
     ]
   },

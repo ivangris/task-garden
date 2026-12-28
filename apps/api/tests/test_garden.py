@@ -127,11 +127,13 @@ class GardenTests(unittest.TestCase):
         fixture = Path(__file__).resolve().parents[2] / "web" / "portfolio" / "growth.json"
         snapshot = json.loads(fixture.read_text(encoding="utf-8"))
         self.assertEqual(snapshot, garden_lookup())
-        self.add_task("Order paper bags", effort="medium", priority="medium")
-        self.add_task("Confirm lanterns", effort="small", priority="low")
+        recording = json.loads(fixture.with_name("recordings.json").read_text(encoding="utf-8"))
+        rewards = []
+        for item in recording["voice"]["candidates"]:
+            self.add_task(item["title"], effort=item["effort"], priority=item["priority"])
+            rewards.append(snapshot["rewards"][item["effort"]][item["priority"]])
         state = self.recompute().state
-        first = snapshot["rewards"]["medium"]["medium"]
-        second = snapshot["rewards"]["small"]["low"]
+        first, second = rewards
         self.assertEqual(first["xp"] + second["xp"], state.total_xp)
         self.assertEqual(snapshot["snapshots"][first["growth"] + second["growth"]], {
             "stage": state.stage_key, "health": state.health_score, "plots": state.restored_tile_count,

@@ -25,8 +25,8 @@ NOTE = (
     "The map is the priority."
 )
 VOICE = (
-    "For the night market, order fifty paper bags. Wait, make that fifteen, not fifty. "
-    "And ask June to bring the lanterns. The table is already booked."
+    "Tomorrow I need to return the library books and pick up two bananas. "
+    "Actually, make that six bananas. I already paid the electric bill."
 )
 
 

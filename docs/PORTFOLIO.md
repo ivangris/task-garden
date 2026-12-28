@@ -36,7 +36,7 @@ viewport emulation, not coverage of real phones or all assistive technology.
 
 The production entry lives in `apps/web/portfolio/`. Its Vite config disables environment-file
 loading, normal Vite variable exposure, the public directory, source maps and module preload.
-It rejects private web runtime imports except the Sunstone painting manifest, CSS and ambient animation component. The audit matches the four emitted paintings byte-for-byte to their source and allows only the GitHub guide, Windows ZIP and Ollama for Windows links. The HTML disallows
+It rejects private web runtime imports except the shared tour hint, Sunstone painting manifest, CSS and ambient animation component. The audit matches the four emitted paintings byte-for-byte to their source and allows only the GitHub guide, Windows ZIP and Ollama for Windows links. The HTML disallows
 connections via `connect-src 'none'`. The output audit checks filenames, URL strings,
 client/storage code, private addresses, obvious credentials, paths and debug artifacts.
 These checks are guardrails, not proof of anonymity. **Read every new fixture before release.**
@@ -91,11 +91,28 @@ removes its award. No preview buttons change progress. The [exporter](../apps/ap
 uses the backend garden functions, not personal data. After a rule change, run
 `.venv\Scripts\python.exe -m scripts.record_garden` from `apps/api`, review the output against
 the fixture and update the JSON. The garden suite checks parity and the two-errand example.
-No real-time audio, free-form inference, sync or durable storage is offered. Switching
-examples preserves checklist edits; reset or reload clears them. The recap is a fixed,
-independent fictional week, not a summary of these clicks. This buys reproducibility,
-privacy and zero inference cost at the expense of open-ended use. It demonstrates the
-interaction, not latency, model quality across inputs or backend integration.
+The optional **Try your own note** path runs independently of the recordings. The
+[browser adapter](../apps/web/portfolio/browser-provider.ts) offers three distinct operations:
+
+- **Make checklist** uses simple text splitting, not inference. Both extraction paths produce
+  up to 20 editable titles and use the same validation and approval flow.
+- **Use browser AI** requests English text from the [built-in Prompt API](https://developer.chrome.com/docs/ai/prompt-api)
+  only after a click. Eligible browsers may first need to download several GB. A failed
+  or malformed result leaves the note in place; nothing falls back automatically.
+- **Check dictation** queries [local speech availability](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/available_static).
+  If offered, install the English pack, then choose **Dictate**. Only on-device speech
+  recognition is allowed. Stop, correct the transcript, then choose either extraction path.
+
+Browser-managed downloads are distinct from page requests. Both features depend on browser,
+hardware, permissions and installed components. The page doesn't connect to your local API
+or Ollama. Reset or reload clears the workspace, not downloaded browser components.
+The recap stays a separate recorded sample week. The installed source build shares the
+tour component via **Capture → Show me around**, using your actual settings and notes.
+
+The offline suite uses doubles for the optional native APIs. On a supported browser,
+check the real download prompts, microphone permission denial, stop and retry, and an edited
+transcript with a quantity correction. Check that switching pages stops listening and
+that no suggestion appears in Inbox before approval.
 
 ## Re-recording (optional, private workstation only)
 
@@ -133,24 +150,23 @@ npm run test:portfolio
 
 | Time | Show and say |
 | --- | --- |
-| 0-10s | Choose Walk through the demo and read the night market transcript. |
+| 0-10s | Choose Walk through the demo and read the note about library books and groceries. |
 | 10-20s | Select Extract tasks. Compare the missing quantity to the correction in the note. |
-| 20-35s | Edit the first title to include 15, then choose Add Tasks. Nothing enters Inbox until you approve it. |
-| 35-45s | Check off both errands and choose View garden. The first pool appears at 37 XP and 8% health. |
+| 20-35s | Edit the second title to say Buy six bananas, then choose Add Tasks. Nothing enters Inbox until you approve it. |
+| 35-45s | Check off both errands and choose View garden. The first errand restores water; both total 24 XP and 6% health. |
 | 45-55s | Try the separate weekly recap or reopen an errand to see how the garden responds. |
-| 55-60s | Choose Set up my own garden to see how to run the Windows app with a local model. |
+| 55-60s | Choose How to connect Ollama to see how to run the Windows app with a local model. |
 
 ## Portfolio copy
 
 **LinkedIn**
 
-What happens when a voice note says "fifty ... actually, fifteen"? I built Task Garden,
+What happens when a voice note says "two bananas ... actually, make that six"? I built Task Garden,
 a local-first planner that turns speech and notes into editable tasks. One of my favorite
 demo moments is a real model miss: the transcript captures the correction, but the
 suggestion drops it. You can inspect the source, fix the task and watch the garden grow
 as you finish work. The private app uses React, FastAPI, SQLite, whisper.cpp and Ollama.
-The public experience replays three fictional examples without exposing my machine or
-charging for inference.
+The public demo pairs recorded examples with an optional on-device model for visitors’ own notes.
 
 **Resume**
 

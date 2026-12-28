@@ -16,7 +16,8 @@ export default defineConfig({
         for (const id of this.getModuleIds()) {
           const path = id.replaceAll("\\", "/");
           if (path.includes("/node_modules/")) continue;
-          if (path.includes("/apps/web/src/") && !/\/features\/garden\/(SpringLife\.tsx|sunstone\.css|asset-manifest\.json)$/.test(path)) {
+          if (path.includes("/apps/web/src/") && !/\/components\/ui\/TourHint\.(tsx|css)$/.test(path)
+            && !/\/features\/garden\/(SpringLife\.tsx|sunstone\.css|asset-manifest\.json)$/.test(path)) {
             this.error("Private runtime module in portfolio: " + id);
           }
         }
