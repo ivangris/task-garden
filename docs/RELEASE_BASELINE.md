@@ -65,7 +65,7 @@ npm run verify:baseline -- -Hosted
 - Attachments are not supported. Capture accepts text and microphone input.
 - Hosted mode is a private rehearsal foundation, not a public production deployment.
 - Sync uses single-user last-write-wins assumptions.
-- The [Windows x64 portable beta](WINDOWS_RELEASE.md) is unsigned. A second-machine trial is pending. There is no mobile client or automatic update service.
+- The [Windows x64 portable beta](WINDOWS_RELEASE.md) is unsigned. The [published ZIP passed on an independent Windows runner](https://github.com/ivangris/task-garden/actions/runs/52218654399). There is no mobile client or automatic update service.
 
 ## Data Safety
 
@@ -80,4 +80,4 @@ npm run verify:baseline -- -Hosted
 
 The Windows launcher and service reuse, local provider readiness, production web build and five isolated browser tests passed. The voice test uses a simulated microphone and QA providers. Try a real recording, review suggestions, then add a task to Inbox. Check that switching tabs within the app preserves the draft and browser Back returns to it. A full browser reload does not preserve unsaved edits.
 
-Check the garden after completing a task and use Preview growth to compare stages. The static portfolio and its earlier vector artwork remain separate from the installed app.
+Check the garden after completing a task and use Preview growth to compare stages. The static walkthrough shares the four paintings and ambient motion but runs separately from the installed app.

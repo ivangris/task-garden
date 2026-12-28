@@ -42,9 +42,15 @@ node scripts/check-windows.mjs "$exe" --ollama
 
 This adds real extraction, explicit confirmation and the guided setup from both Settings and first launch. Only fictional test inputs are used. Append `--screenshots` to regenerate the README images using a controlled example model list. Inspect both images before committing. For a new-user walkthrough, see the [QA checklist](QA_CHECKLIST.md#first-launch).
 
+For an end-to-end speech check, add `--voice` to the live command. The test uses a synthetic
+Windows speech sample as Chromium's microphone, FFmpeg on PATH, `data/models/whisper/ggml-base.en.bin`
+and `tools/whisper.cpp/bin/Release/whisper-cli.exe` (override the executable with
+`TASK_GARDEN_QA_WHISPER`). It verifies transcript persistence and suggestions without
+automatic task creation. It doesn't test physical microphones or user permissions.
+
 ## Before sharing
 
-- Test the ZIP on a second Windows x64 computer without developer runtimes or a preconfigured model. Check keyboard navigation, browser startup, SmartScreen behavior and the manual path without internet. Do not ask testers to disable Windows protections.
+- Dispatch [the independent Windows check](../.github/workflows/windows-release.yml) with the correct pinned ZIP and SHA-256 for each release. [Beta 1 result](https://github.com/ivangris/task-garden/actions/runs/52218654399). The runner tests the packaged process with development tools removed from its PATH; it does not simulate a consumer PC's security prompts. Check keyboard navigation, browser startup, SmartScreen behavior and the manual path without internet. Do not ask testers to disable Windows protections.
 - Check git status and the ZIP contents for private data, keys, credentials, logs, local paths, databases and model files. Verify redistribution notices for bundled dependencies and decide whether to sign the build before external release.
 - When approved, publish a tagged GitHub prerelease with just the tested ZIP, matching SHA-256 and limitations. The script does not commit, push or publish anything. Do not link the demo site to a visitor's Ollama.
 - Before upgrades, create a backup under Settings. Unpacking a new ZIP doesn't reset the profile. To roll back, stop the app and keep both the profile and pre-upgrade backup safe. Do not open a migrated database with an older binary without first checking schema compatibility.

@@ -1,6 +1,6 @@
 // Smoke-test the unpacked ZIP, never the user's profile or a pre-existing server.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync } from "node:fs";
 import { resolve } from "node:path";
 import { once } from "node:events";
@@ -10,6 +10,7 @@ const executable = resolve(process.argv[2]);
 const live = process.argv.includes("--ollama");
 const screenshots = process.argv.includes("--screenshots");
 const standalone = process.argv.includes("--standalone");
+const voice = process.argv.includes("--voice");
 let url;
 const folder = resolve("output/desktop-checks");
 mkdirSync(folder, { recursive: true });
@@ -54,11 +55,29 @@ try {
   assert.equal((await fetch(url + "/api/settings", {
     method: "PATCH", headers: { Origin: "https://example.org", "Content-Type": "application/json" }, body: "{}",
   })).status, 403);
-  browser = await chromium.launch();
+  const args = [];
+  if (voice) {
+    const wav = resolve(profile, "synthetic.wav");
+    execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `
+      $ErrorActionPreference = "Stop"
+      Add-Type -AssemblyName System.Speech
+      $speaker = New-Object System.Speech.Synthesis.SpeechSynthesizer
+      $speaker.SetOutputToWaveFile($env:DEMO_WAV)
+      $speaker.Speak("Water the garden tomorrow.")
+      $speaker.Dispose()
+    `], { env: { ...process.env, DEMO_WAV: wav } });
+    args.push("--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
+      "--use-file-for-fake-audio-capture=" + wav);
+  }
+  browser = await chromium.launch({ args });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("request", (r) => { if (!r.url().startsWith(url + "/")) errors.push(r.url()); });
+  page.on("request", (r) => {
+    // The recorder previews its own in-memory audio before transcription.
+    if (voice && r.resourceType() === "media" && r.url().startsWith("blob:" + url + "/")) return;
+    if (!r.url().startsWith(url + "/")) errors.push(r.url());
+  });
   const click = (name) => page.getByRole("button", { name, exact: true }).click({ timeout: 8000 });
   const shot = async (name) => {
     if (screenshots) await page.screenshot({ path: "docs/images/" + name + ".jpg", quality: 89, fullPage: true });
@@ -124,6 +143,30 @@ try {
     await click("Add Tasks");
     await expect(page).toHaveURL(/#inbox$/);
     assert((await get("tasks")).items.length > 1);
+  }
+  if (voice) {
+    await click("Settings");
+    await page.getByLabel("STT provider").selectOption("whisper_cpp");
+    await page.getByLabel("STT model").fill("ggml-base.en.bin");
+    await page.getByLabel("whisper.cpp executable").fill(resolve(
+      process.env.TASK_GARDEN_QA_WHISPER ?? "tools/whisper.cpp/bin/Release/whisper-cli.exe"));
+    await page.getByLabel("Whisper model path").fill(resolve("data/models/whisper/ggml-base.en.bin"));
+    const saved = page.waitForResponse(r => r.request().method() === "PATCH" && r.url().endsWith("/settings"));
+    await click("Save Settings");
+    assert.equal((await saved).status(), 200);
+    assert.equal((await get("settings")).stt_ready, true);
+    await page.reload();
+    await click("Capture");
+    const before = (await get("tasks")).items.length;
+    await click("Start recording");
+    await expect(page.getByRole("button", { name: "Stop recording" })).toBeVisible();
+    await page.waitForTimeout(4300); // Let the synthetic phrase play through the real recorder.
+    await click("Stop recording");
+    await expect(page.getByLabel("Note or transcript")).toHaveValue(/garden/i, { timeout: 45000 });
+    if (live) await expect(page.getByRole("heading", { name: "Suggested tasks" })).toBeVisible({ timeout: 95000 });
+    assert.equal((await get("tasks")).items.length, before);
+    assert((await get("entries")).items.some(entry => entry.source_type === "audio_transcript" && /garden/i.test(entry.raw_text)));
+    console.log("Synthetic voice through browser recording, FFmpeg and whisper.cpp passed.");
   }
   await click("Garden");
   await expect(page.locator(".garden-renderer")).toBeVisible();

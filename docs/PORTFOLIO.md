@@ -36,14 +36,14 @@ viewport emulation, not coverage of real phones or all assistive technology.
 
 The production entry lives in `apps/web/portfolio/`. Its Vite config disables environment-file
 loading, normal Vite variable exposure, the public directory, source maps and module preload.
-It rejects private web runtime imports except the pure SVG glyphs. The HTML disallows
+It rejects private web runtime imports except the Sunstone painting manifest, CSS and ambient animation component. The audit matches the four emitted paintings byte-for-byte to their source and allows only two explicit GitHub links (guide and ZIP). The HTML disallows
 connections via `connect-src 'none'`. The output audit checks filenames, URL strings,
 client/storage code, private addresses, obvious credentials, paths and debug artifacts.
 These checks are guardrails, not proof of anonymity. **Read every new fixture before release.**
 Only publish the reviewed output. Do not add third-party scripts or use a host that injects
 analytics. Browser requests for the static page itself still reach the hosting service.
 
-## Deploy later, not during development
+## Static publication
 
 Use a new static site with HTTPS and an empty document root. No API, redirects to the
 private app, SPA fallback, server-side secrets or environment variables are required.
@@ -51,26 +51,12 @@ For a static host with a directory uploader, run the checks above and upload **o
 contents of `apps/web/portfolio/dist/`**. The root of the upload must contain `index.html`
 beside `assets/`. Never upload the repository, the private `apps/web/dist/`, or `output/`.
 
-Alternatively, on an existing **separate** HTTPS static sandbox with SSH access, replace
-the example host and document root below. Run only when ready to publish. The non-recursive
-`mkdir` fails if the destination already exists. Use a new directory name for each release.
-
-```powershell
-npm run test:portfolio
-if ($LASTEXITCODE) { throw "Portfolio validation failed" }
-$target = "publisher@demo.example.org"
-$dest = "/srv/www/demo/task-garden-v1"
-ssh $target "mkdir '$dest'"
-if ($LASTEXITCODE) { throw "Need a new, empty destination" }
-scp -r apps/web/portfolio/dist/index.html apps/web/portfolio/dist/assets "${target}:$dest/"
-if ($LASTEXITCODE) { throw "Upload failed" }
-```
-
-If `/srv/www/demo` is the sandbox document root, visit `https://demo.example.org/task-garden-v1/`
-with the trailing slash. Assets use relative paths. Check a clean browser's Network panel
-for only same-site static files, complete the script below on desktop and a phone, then
-decide whether to link it from a portfolio. To roll back, point the link at the last
-verified version. No production deployment, pipeline, DNS or existing site change is included.
+For ChatGPT Sites, keep an isolated static project and replace its dist directory with
+the tested output. Use the existing Site's private preview to check that the walkthrough
+starts on the welcome screen, all four landscapes fill the available area, and both
+GitHub links work. Do not embed credentials or the private API. Share the URL only after
+setting the intended audience and verifying access while signed out. Roll back to the
+previous verified version if needed.
 
 ## Architecture and trade-offs
 
@@ -95,10 +81,10 @@ recognizes only fictional IDs and returns a validated projection of the recordin
 Unknown keys fail rather than reaching a network. Separate composition roots choose the
 implementation; a visitor cannot switch the static bundle into live mode.
 
-**Public.** A focused React workspace shares these types and garden glyphs, not the private
-shell, API code or database. It opens directly at review. Selection and edits are visitor
+**Public.** A focused React workspace shares these types and the painted Sunstone landscapes and animation, not the private
+shell, API code or database. The walkthrough starts with a sample transcript. Selection and edits are visitor
 state, not updates to the original recording. Confirmation creates an in-memory checklist.
-Its three visual stages use fraction completed, not the private XP/decay simulation.
+Its four visual stages use fraction completed, not the private XP/decay simulation.
 No real-time audio, free-form inference, sync or durable storage is offered. Switching
 examples preserves checklist edits; reset or reload clears them. The recap is a fixed,
 independent fictional week, not a summary of these clicks. This buys reproducibility,
@@ -141,11 +127,11 @@ npm run test:portfolio
 
 | Time | Show and say |
 | --- | --- |
-| 0-10s | Open Launch note. "I built Task Garden to turn scattered notes into a plan I control. These are prerecorded outputs from my local models using fictional data." |
-| 10-20s | Point to the three suggestions. Uncheck the email. "The model separates actions and estimates effort. I decide what becomes a task." |
-| 20-35s | Switch to Voice memo. Edit the first task. "Whisper heard the correction: fifteen, not fifty. Gemma missed the quantity and quoted the old number. I can check the source and change the title to Order 15 paper bags." |
+| 0-10s | Start the walkthrough. "This is a fictional voice memo with prerecorded results from local AI." |
+| 10-20s | Select Extract tasks. "Whisper caught the correction: fifteen, not fifty. The model missed the quantity." |
+| 20-35s | Open the first pencil, inspect the source, then choose Use 15 bags. "I can change the title or skip any suggestion. No tasks have been added yet." |
 | 35-45s | Add the two tasks and complete them. "Approval and completion are separate. My actions grow the garden, not the model's guesses." |
-| 45-55s | Switch to Weekly recap; reveal the reflection. "This is a separate example week. Code owns the numbers. The model gets a compact snapshot and writes a reflection." |
+| 45-55s | Select View garden, then Explore a sample week; reveal the reflection. "This is a separate example week. Code owns the numbers. The model gets a compact snapshot and writes a reflection." |
 | 55-60s | Open How it works. "The live app runs locally. This demo needs no backend or inference service." |
 
 ## Portfolio copy

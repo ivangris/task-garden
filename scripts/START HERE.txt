@@ -2,7 +2,7 @@ TASK GARDEN   /   Windows x64
 
 Extract the entire ZIP before starting. Keep the _internal folder beside the app.
 Open Task Garden.exe. Keep the console open while you work.
-If the browser doesn't open, visit http://127.0.0.1:8765/
+If the browser doesn't open, use the address in that window.
 To quit, press Ctrl+C in the console.
 
 Choose Start manually to add a task in Inbox, or Connect Ollama for local AI.
@@ -15,5 +15,8 @@ You can always open Settings > Ollama setup later. No login or API key.
 4. Write a note, review suggestions and select Add tasks. Visit Garden after completing work.
 
 Your database and backups live under %LOCALAPPDATA%\Task Garden, not in this folder.
-Try as new user.cmd starts a new, separate trial each time on port 8766.
-Trial data stays in the trials subfolder. Use fictional notes for a walkthrough.
+Try as new user.cmd opens a separate, empty garden each time.
+To keep using your regular garden, open Task Garden.exe.
+
+Illustrated setup and optional voice downloads:
+https://github.com/ivangris/task-garden/blob/main/README.md
