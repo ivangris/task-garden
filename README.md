@@ -12,7 +12,7 @@ Follow the guided example or choose **Try your own note** for a checklist. No si
 
 [Take the Capture tour](#get-the-windows-app) · [Choose a local model](#choosing-a-local-model) · [Set up voice notes](#local-dictation-setup) · [Update from Beta 1](#your-data-and-updates)
 
-![Task Garden welcome screen showing Sunstone Spring and the two ways to start](docs/images/welcome.jpg)
+![Sunstone Spring in the Superbloom preview, with waterfalls, flowering cacti and all four garden stages](docs/images/beta2-sunstone.jpg)
 
 ## Get the Windows app
 
@@ -20,9 +20,12 @@ Follow the guided example or choose **Try your own note** for a checklist. No si
 2. Right-click the ZIP and select **Extract All**. Open the extracted **Task Garden** folder. Keep the files together.
 3. Double-click **Task Garden.exe**. A small window opens, then your browser shows Task Garden. Leave the small window open while you work. Your browser is the interface for the app on your PC.
 4. Choose **Start manually** to work without AI, or [connect a model](#connect-your-own-ollama-model). Open **Capture → Show me around** for a guided introduction using your own note.
-5. In **Inbox**, choose **Add manually**, enter *Water the mint*, then **Create Task**. Mark it complete and open **Garden**. Use **Preview growth** to see all four garden stages without changing your progress.
 
-![A new garden starts at the Dry Basin in Sunstone Spring](docs/images/garden.jpg)
+![The welcome screen offers Connect Ollama and Start manually beside the painted spring](docs/images/beta2-start.jpg)
+
+In **Inbox**, choose **Add manually**, enter *Water the mint*, then **Create Task**. Mark it complete and open **Garden**. You’ll see water return to the dry basin. Choose **Preview growth** to see all four stages without changing your progress.
+
+![Sunstone Spring at First water after completing one task, with a small pool and the first signs of growth](docs/images/beta2-first-water.jpg)
 
 To quit, click the small window and press **Ctrl+C**. To continue where you left off, open **Task Garden.exe** again. Closing the browser tab alone doesn't quit the app.
 
@@ -61,9 +64,9 @@ You can skip both and work manually. If you want AI in the Windows app, this bet
 
 These are download sizes, not memory requirements. Smaller models often run faster on modest PCs but may miss details. A bigger model can still make mistakes. You can also choose another compatible local chat model from the [Ollama library](https://ollama.com/library). Avoid cloud models, which run elsewhere, and embedding models, which don’t write task lists.
 
-**How do I compare them?** Try the same note with each: *Return the library books tomorrow. Pick up two bananas. Actually, make that six.* Check for both errands, the date and the corrected quantity. In the screenshot below, the suggestion left out “six”. Edit the title before you choose **Add Tasks**. To try another model, use **Settings → Ollama setup**.
+**How do I compare them?** Try the same note with each: *Return the library books tomorrow. Pick up six bananas.* Check both errands, the date and the quantity. In the example below, the model suggested *Pick up bananas*. You can put *six* back in the title before choosing **Add Tasks**. To try another model, use **Settings → Ollama setup**.
 
-![The guided Capture screen points to an editable suggestion. The note asks for six bananas but the second suggested title omits the quantity.](docs/images/review-tour.jpg)
+![The Capture tour highlights an editable task title. The note asks for six bananas but the second suggestion omits the quantity.](docs/images/beta2-guided-review.jpg)
 
 ## Connect your own Ollama model
 
@@ -73,7 +76,7 @@ These are download sizes, not memory requirements. Smaller models often run fast
 4. Choose **Refresh models**, pick the installed model and click **Test model**. The test uses a short sample about watering basil, not your notes. It doesn’t save a task.
 5. Choose **Save and open Capture**. Select **Show me around**, type a note, then choose **Extract tasks**. Edit or reject suggestions before choosing **Add Tasks**.
 
-![Beta 2 setup with the example download picker, copyable command, installed model list and Test model button](docs/images/ollama-setup.jpg)
+![Connect Ollama shows a sample download command, the installed model picker and the Test model button](docs/images/beta2-models.jpg)
 
 **No models listed?** Run `ollama list` in a new PowerShell window and refresh the list. If the test times out, let the model finish loading or try a smaller one. To turn suggestions off, choose **Settings → Extraction provider → Manual (no AI)** and save.
 

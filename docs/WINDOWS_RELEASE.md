@@ -40,7 +40,7 @@ With Ollama running and `gemma3:4b` installed, run the optional live gate:
 node scripts/check-windows.mjs "$exe" --ollama
 ```
 
-This adds real extraction, explicit confirmation and the guided setup from both Settings and first launch. Only fictional test inputs are used. Append `--screenshots` to regenerate the README images using a controlled example model list. Inspect the welcome, setup, review tour and garden images before committing. For a new-user walkthrough, see the [QA checklist](QA_CHECKLIST.md#first-launch).
+This adds real extraction, explicit confirmation and the guided setup from both Settings and first launch. Only fictional test inputs are used. Append `--screenshots` to the `--ollama` run to regenerate the five README images in `docs/images/`. Setup uses a controlled example model list. Inspect the welcome screen, model picker, guided review, First water and Superbloom preview before committing. Check that the README example matches the actual suggestions. For a new-user walkthrough, see the [QA checklist](QA_CHECKLIST.md#first-launch).
 
 For an end-to-end speech check, add `--voice` to the live command. The test uses a synthetic
 Windows speech sample as Chromium's microphone, FFmpeg on PATH, `data/models/whisper/ggml-base.en.bin`

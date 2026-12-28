@@ -79,13 +79,19 @@ try {
     if (!r.url().startsWith(url + "/")) errors.push(r.url());
   });
   const click = (name) => page.getByRole("button", { name, exact: true }).click({ timeout: 8000 });
-  const shot = async (name) => {
-    if (screenshots) await page.screenshot({ path: "docs/images/" + name + ".jpg", quality: 89, fullPage: true });
+  // Use versioned filenames so GitHub's image cache can't mix releases.
+  const shot = async (name, clip) => {
+    await page.screenshot({
+      path: "docs/images/beta2-" + name + ".jpg", quality: 94, clip, animations: "disabled",
+    });
   };
   await page.goto(url);
   await expect(page.getByRole("heading", { name: /Your garden grows/ })).toBeVisible();
   await page.locator(".first-run img").evaluate((img) => img.decode());
-  await shot("welcome");
+  if (screenshots) {
+    const title = await page.locator(".first-run h1").boundingBox();
+    await shot("start", { x: 0, y: title.y - 32, width: 1280, height: 800 - title.y + 32 });
+  }
   await click("Connect Ollama");
   const example = page.getByLabel("Example download");
   await example.selectOption("llama3.2:3b");
@@ -101,7 +107,8 @@ try {
     await expect(page.getByRole("button", { name: "Test model" })).toBeEnabled();
     await expect(page.getByRole("button", { name: "Refresh models" })).toBeEnabled();
     await expect(page.getByLabel("Choose your model")).toHaveValue("gemma3:4b");
-    await shot("ollama-setup");
+    const guide = await page.locator(".ollama-guide").boundingBox();
+    await shot("models", { x: 0, y: guide.y - 20, width: 820, height: guide.height + 48 });
     await page.unroute("**/api/settings/local-models");
   }
   await page.setViewportSize({width:375,height:812});
@@ -119,7 +126,7 @@ try {
   await page.getByLabel("Title").fill("Water the mint");
   await click("Create Task");
   await expect(page.getByText("Water the mint")).toBeVisible();
-  if (standalone) {
+  if (standalone || screenshots) {
     await click("Complete");
     await expect(page.getByText("Water the mint")).toHaveCount(0);
     assert.equal((await get("tasks")).items[0].status, "completed");
@@ -153,7 +160,12 @@ try {
     assert.equal((await get("tasks")).items.length, 1);
     await expect(page.locator(".review-card__header input").first()).toHaveAttribute("data-coached", "");
     await expect(page.locator(".tg-guide a")).toHaveAttribute("href", /#choosing-a-local-model$/);
-    await shot("review-tour");
+    if (screenshots) {
+      await page.setViewportSize({ width: 1120, height: 1080 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const review = await page.locator(".review-surface").boundingBox();
+      await shot("guided-review", { x: 0, y: 0, width: 1120, height: review.y + review.height + 22 });
+    }
     await click("Next");
     await expect(page.locator("[data-coached]")).toHaveText("Add Tasks");
     await click("Add Tasks");
@@ -187,7 +199,22 @@ try {
   await click("Garden");
   await expect(page.locator(".garden-renderer")).toBeVisible();
   await page.locator(".spring-painting[data-visible=true]").evaluate(img => img.decode());
-  if (screenshots) await page.screenshot({path: "docs/images/garden.jpg", quality: 90});
+  if (screenshots) {
+    await page.setViewportSize({width:1120, height:760});
+    const garden = page.locator(".garden-renderer");
+    const gardenShot = async (name, stage) => {
+      await expect(garden).toHaveClass(new RegExp("garden-renderer--" + stage));
+      await garden.locator(".spring-painting[data-visible=true]").evaluate(img => img.decode());
+      await page.mouse.move(0, 0);
+      const box = await garden.boundingBox();
+      await shot(name, { x: 0, y: 0, width: box.width, height: box.y + box.height });
+    };
+    await gardenShot("first-water", "recovering");
+    await click("Preview growth");
+    await click("Superbloom");
+    await gardenShot("sunstone", "lush");
+    await click("Back to my garden");
+  }
   assert.deepEqual(errors, []);
   await page.close();
   await stop();
