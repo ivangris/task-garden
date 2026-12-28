@@ -2,9 +2,13 @@
 
 Turn a messy note into tasks you can edit, then watch a painted desert spring come to life as you finish them. Use Task Garden by hand, or let a model on your PC suggest tasks. Nothing goes into your inbox without your approval.
 
+**[Try the live demo in your browser](https://task-garden-sunstone.glovedyarrow8.chatgpt.site/)**
+
+Walk through a night market voice note, correct a suggested task and watch the first pool of water return to your garden. You don’t need an account or a download.
+
 **[Download for Windows x64 (ZIP, 26 MB)](https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.1/Task-Garden-Windows-x64.zip)** · [Release notes and checksum](https://github.com/ivangris/task-garden/releases/tag/v0.1.0-beta.1)
 
-Windows beta 1 · No account, subscription, or API key · No developer tools required
+The Windows beta runs on your PC without a subscription, API key or developer tools.
 
 ![Task Garden welcome screen showing Sunstone Spring and the two ways to start](docs/images/welcome.jpg)
 

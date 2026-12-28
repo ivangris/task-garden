@@ -1,0 +1,63 @@
+{
+  "rewards": {
+    "small": {
+      "low": { "xp": 10, "growth": 1 },
+      "medium": { "xp": 12, "growth": 1 },
+      "high": { "xp": 15, "growth": 1 },
+      "critical": { "xp": 18, "growth": 1 }
+    },
+    "medium": {
+      "low": { "xp": 25, "growth": 1 },
+      "medium": { "xp": 27, "growth": 2 },
+      "high": { "xp": 30, "growth": 2 },
+      "critical": { "xp": 33, "growth": 2 }
+    },
+    "large": {
+      "low": { "xp": 60, "growth": 3 },
+      "medium": { "xp": 62, "growth": 3 },
+      "high": { "xp": 65, "growth": 4 },
+      "critical": { "xp": 68, "growth": 4 }
+    }
+  },
+  "snapshots": [
+    { "stage": "neglected_desert", "plots": 0, "health": 0 },
+    { "stage": "recovering_plot", "plots": 1, "health": 3 },
+    { "stage": "recovering_plot", "plots": 1, "health": 6 },
+    { "stage": "recovering_plot", "plots": 1, "health": 8 },
+    { "stage": "recovering_plot", "plots": 2, "health": 11 },
+    { "stage": "recovering_plot", "plots": 2, "health": 14 },
+    { "stage": "recovering_plot", "plots": 2, "health": 17 },
+    { "stage": "recovering_plot", "plots": 3, "health": 19 },
+    { "stage": "recovering_plot", "plots": 3, "health": 22 },
+    { "stage": "recovering_plot", "plots": 3, "health": 25 },
+    { "stage": "recovering_plot", "plots": 4, "health": 28 },
+    { "stage": "healthy_garden", "plots": 4, "health": 31 },
+    { "stage": "lush_oasis", "plots": 4, "health": 33 },
+    { "stage": "lush_oasis", "plots": 5, "health": 36 },
+    { "stage": "lush_oasis", "plots": 5, "health": 39 },
+    { "stage": "lush_oasis", "plots": 5, "health": 42 },
+    { "stage": "lush_oasis", "plots": 6, "health": 44 },
+    { "stage": "lush_oasis", "plots": 6, "health": 47 },
+    { "stage": "lush_oasis", "plots": 6, "health": 50 },
+    { "stage": "lush_oasis", "plots": 7, "health": 53 },
+    { "stage": "lush_oasis", "plots": 7, "health": 56 },
+    { "stage": "lush_oasis", "plots": 7, "health": 58 },
+    { "stage": "lush_oasis", "plots": 8, "health": 61 },
+    { "stage": "lush_oasis", "plots": 8, "health": 64 },
+    { "stage": "lush_oasis", "plots": 8, "health": 67 },
+    { "stage": "lush_oasis", "plots": 9, "health": 69 },
+    { "stage": "lush_oasis", "plots": 9, "health": 72 },
+    { "stage": "lush_oasis", "plots": 9, "health": 75 },
+    { "stage": "lush_oasis", "plots": 10, "health": 78 },
+    { "stage": "lush_oasis", "plots": 10, "health": 81 },
+    { "stage": "lush_oasis", "plots": 10, "health": 83 },
+    { "stage": "lush_oasis", "plots": 11, "health": 86 },
+    { "stage": "lush_oasis", "plots": 11, "health": 89 },
+    { "stage": "lush_oasis", "plots": 11, "health": 92 },
+    { "stage": "lush_oasis", "plots": 12, "health": 94 },
+    { "stage": "lush_oasis", "plots": 12, "health": 97 },
+    { "stage": "lush_oasis", "plots": 12, "health": 100 }
+  ],
+  "plotCount": 12,
+  "fountainXP": 300
+}

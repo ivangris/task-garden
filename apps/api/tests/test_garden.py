@@ -1,7 +1,11 @@
+import json
 import os
 import tempfile
 import unittest
 from datetime import timedelta
+from pathlib import Path
+
+from scripts.record_garden import garden_lookup
 
 from fastapi.testclient import TestClient
 
@@ -118,6 +122,20 @@ class GardenTests(unittest.TestCase):
             return result
         finally:
             session.close()
+
+    def test_public_walkthrough_matches_fresh_garden(self) -> None:
+        fixture = Path(__file__).resolve().parents[2] / "web" / "portfolio" / "growth.json"
+        snapshot = json.loads(fixture.read_text(encoding="utf-8"))
+        self.assertEqual(snapshot, garden_lookup())
+        self.add_task("Order paper bags", effort="medium", priority="medium")
+        self.add_task("Confirm lanterns", effort="small", priority="low")
+        state = self.recompute().state
+        first = snapshot["rewards"]["medium"]["medium"]
+        second = snapshot["rewards"]["small"]["low"]
+        self.assertEqual(first["xp"] + second["xp"], state.total_xp)
+        self.assertEqual(snapshot["snapshots"][first["growth"] + second["growth"]], {
+            "stage": state.stage_key, "health": state.health_score, "plots": state.restored_tile_count,
+        })
 
     def test_xp_calculation_uses_effort_priority_and_streak(self) -> None:
         self.add_task("Small admin win", effort="small", priority="low", completed_days_ago=2)

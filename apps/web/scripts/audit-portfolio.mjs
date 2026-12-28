@@ -6,6 +6,7 @@ const dist = fileURLToPath(new URL("../portfolio/dist/", import.meta.url));
 const files = (await readdir(dist, { recursive: true, withFileTypes: true })).filter(file => !file.isDirectory());
 const paintings = new Set(["dry-basin", "first-water", "new-growth", "superbloom"]);
 const links = [
+  "https://ollama.com/download/windows",
   "https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.1/Task-Garden-Windows-x64.zip",
   "https://github.com/ivangris/task-garden/blob/main/README.md",
 ];

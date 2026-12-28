@@ -36,7 +36,7 @@ viewport emulation, not coverage of real phones or all assistive technology.
 
 The production entry lives in `apps/web/portfolio/`. Its Vite config disables environment-file
 loading, normal Vite variable exposure, the public directory, source maps and module preload.
-It rejects private web runtime imports except the Sunstone painting manifest, CSS and ambient animation component. The audit matches the four emitted paintings byte-for-byte to their source and allows only two explicit GitHub links (guide and ZIP). The HTML disallows
+It rejects private web runtime imports except the Sunstone painting manifest, CSS and ambient animation component. The audit matches the four emitted paintings byte-for-byte to their source and allows only the GitHub guide, Windows ZIP and Ollama for Windows links. The HTML disallows
 connections via `connect-src 'none'`. The output audit checks filenames, URL strings,
 client/storage code, private addresses, obvious credentials, paths and debug artifacts.
 These checks are guardrails, not proof of anonymity. **Read every new fixture before release.**
@@ -45,18 +45,19 @@ analytics. Browser requests for the static page itself still reach the hosting s
 
 ## Static publication
 
-Use a new static site with HTTPS and an empty document root. No API, redirects to the
+Serve the static build over HTTPS. No API, redirects to the
 private app, SPA fallback, server-side secrets or environment variables are required.
 For a static host with a directory uploader, run the checks above and upload **only the
 contents of `apps/web/portfolio/dist/`**. The root of the upload must contain `index.html`
 beside `assets/`. Never upload the repository, the private `apps/web/dist/`, or `output/`.
 
-For ChatGPT Sites, keep an isolated static project and replace its dist directory with
-the tested output. Use the existing Site's private preview to check that the walkthrough
-starts on the welcome screen, all four landscapes fill the available area, and both
-GitHub links work. Do not embed credentials or the private API. Share the URL only after
-setting the intended audience and verifying access while signed out. Roll back to the
-previous verified version if needed.
+For [the live walkthrough](https://task-garden-sunstone.glovedyarrow8.chatgpt.site/), keep an isolated ChatGPT Sites checkout and replace
+its dist directory with the tested output. Keep the Site public and verify access after publishing
+with `node apps/web/scripts/test-portfolio.mjs --live` from the repo root. This opens clean
+desktop and phone-sized Chromium sessions with no sign-in or storage. It exercises the full
+tour, including the optional recap, edits, second note and setup instructions. The live test
+reports a blocked host-injected Cloudflare challenge separately from app errors; do not enable
+inline scripts to silence it. Roll back to the previous verified version if needed.
 
 ## Architecture and trade-offs
 
@@ -84,7 +85,12 @@ implementation; a visitor cannot switch the static bundle into live mode.
 **Public.** A focused React workspace shares these types and the painted Sunstone landscapes and animation, not the private
 shell, API code or database. The walkthrough starts with a sample transcript. Selection and edits are visitor
 state, not updates to the original recording. Confirmation creates an in-memory checklist.
-Its four visual stages use fraction completed, not the private XP/decay simulation.
+Garden progress uses the [recorded reward and stage tables](../apps/web/portfolio/growth.json)
+for a single day without deadlines. The browser sums only completed tasks, so reopening a task
+removes its award. No preview buttons change progress. The [exporter](../apps/api/scripts/record_garden.py)
+uses the backend garden functions, not personal data. After a rule change, run
+`.venv\Scripts\python.exe -m scripts.record_garden` from `apps/api`, review the output against
+the fixture and update the JSON. The garden suite checks parity and the two-errand example.
 No real-time audio, free-form inference, sync or durable storage is offered. Switching
 examples preserves checklist edits; reset or reload clears them. The recap is a fixed,
 independent fictional week, not a summary of these clicks. This buys reproducibility,
@@ -127,12 +133,12 @@ npm run test:portfolio
 
 | Time | Show and say |
 | --- | --- |
-| 0-10s | Start the walkthrough. "This is a fictional voice memo with prerecorded results from local AI." |
-| 10-20s | Select Extract tasks. "Whisper caught the correction: fifteen, not fifty. The model missed the quantity." |
-| 20-35s | Open the first pencil, inspect the source, then choose Use 15 bags. "I can change the title or skip any suggestion. No tasks have been added yet." |
-| 35-45s | Add the two tasks and complete them. "Approval and completion are separate. My actions grow the garden, not the model's guesses." |
-| 45-55s | Select View garden, then Explore a sample week; reveal the reflection. "This is a separate example week. Code owns the numbers. The model gets a compact snapshot and writes a reflection." |
-| 55-60s | Open How it works. "The live app runs locally. This demo needs no backend or inference service." |
+| 0-10s | Choose Walk through the demo and read the night market transcript. |
+| 10-20s | Select Extract tasks. Compare the missing quantity to the correction in the note. |
+| 20-35s | Edit the first title to include 15, then choose Add Tasks. Nothing enters Inbox until you approve it. |
+| 35-45s | Check off both errands and choose View garden. The first pool appears at 37 XP and 8% health. |
+| 45-55s | Try the separate weekly recap or reopen an errand to see how the garden responds. |
+| 55-60s | Choose Set up my own garden to see how to run the Windows app with a local model. |
 
 ## Portfolio copy
 

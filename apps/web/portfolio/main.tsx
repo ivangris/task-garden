@@ -1,32 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Download, Inbox, AudioLines, BookOpen, Check, ChevronDown, CircleHelp, FileText,
-  Pencil, RotateCcw, Sparkles, Sprout, X,
+  AudioLines, BookOpen, Check, CircleHelp, Download, FileText, Inbox, RotateCcw, Sparkles, Sprout, X,
 } from "lucide-react";
 import type { InferenceProvider, Suggestion } from "../src/lib/inference";
 import { efforts, examples, priorities, provenance, replay } from "./replay";
-import { sunstone } from "../src/features/garden/asset-manifest.json";
-import { Oasis, stages } from "./Oasis";
+import { progress, type Task } from "./progress";
+import { Oasis } from "./Oasis";
 import logo from "./sprout.svg";
 import "./style.css";
 
 const download = "https://github.com/ivangris/task-garden/releases/download/v0.1.0-beta.1/Task-Garden-Windows-x64.zip";
 const guide = "https://github.com/ivangris/task-garden/blob/main/README.md";
-const pages = [
-  { name: "Capture", Icon: AudioLines }, { name: "Inbox", Icon: Inbox },
-  { name: "Garden", Icon: Sprout }, { name: "Recaps", Icon: BookOpen },
-] as const;
-type Page = (typeof pages)[number]["name"];
-const samples = [
-  { id: "voice", label: "Voice memo", Icon: AudioLines },
-  { id: "note", label: "Launch note", Icon: FileText },
-] as const;
-type Capture = (typeof samples)[number]["id"];
+const steps = ["Capture", "Review", "Inbox", "Garden", "Setup"] as const;
+type Step = (typeof steps)[number];
+type Sample = "voice" | "note";
 type Draft = Suggestion & { selected: boolean };
-type Task = Suggestion & { done: boolean };
-type Session = { drafts: Draft[]; tasks?: Task[] };
-type Sessions = Partial<Record<Capture, Session>>;
 
 function Brand() {
   return <div className="brand"><img src={logo} alt="" />Task Garden</div>;
@@ -36,22 +25,52 @@ function DownloadApp() {
   return <a className="download" href={download}><Download />Download for Windows</a>;
 }
 
+function SetupInstructions() {
+  return <>
+    <p>You can add tasks without AI. To get suggestions from your own notes, connect the Windows app to a model on your PC.</p>
+    <ol className="setup">
+      <li><DownloadApp /><p>Extract the ZIP, then open <strong>Task Garden.exe</strong> and choose <strong>Connect Ollama</strong>.</p></li>
+      <li><a href="https://ollama.com/download/windows" target="_blank" rel="noreferrer">Install Ollama for Windows</a>
+        <p>Open Ollama. If you need a model, run this in PowerShell to download Gemma:</p>
+        <code>ollama pull gemma3:4b</code></li>
+      <li><strong>Choose your model in Task Garden.</strong>
+        <p>Click <strong>Refresh models</strong>, pick a local chat model and click <strong>Test model</strong>.
+          When it passes, choose <strong>Save and open Capture</strong> to try your own note.</p></li>
+    </ol>
+    <a href={guide} target="_blank" rel="noreferrer"><BookOpen />Read the illustrated guide for AI and voice notes</a>
+  </>;
+}
+
+function SetupHelp() {
+  const ref = useRef<HTMLDialogElement>(null);
+  return <>
+    <button className="quiet setup-help" onClick={() => ref.current?.showModal()}><BookOpen />How to connect Ollama</button>
+    <dialog ref={ref} aria-labelledby="setup-heading">
+      <div className="line">
+        <h2 id="setup-heading">Use your own model</h2>
+        <button className="icon" aria-label="Close setup" onClick={() => ref.current?.close()}><X /></button>
+      </div>
+      <SetupInstructions />
+    </dialog>
+  </>;
+}
+
 function Welcome({ start }: { start: () => void }) {
   return <main className="welcome">
     <div className="intro">
       <Brand />
       <div className="pitch">
-        <h1>Small tasks.<br /><em>Big blooms.</em></h1>
-        <p>Turn a rough note into tasks you control. Check them off to bring a desert spring back to life.</p>
-        <button className="primary" onClick={start}><Sprout />Start walkthrough</button>
-        <span className="disclosure">1 minute · Fictional notes · Prerecorded AI</span>
+        <h1>Your garden grows <em>as you work.</em></h1>
+        <p>Turn a voice note into a checklist for the night market. When you finish your first errand, you’ll see water return to a dry desert spring.</p>
+        <button className="primary" onClick={start}><Sprout />Walk through the demo</button>
+        <p className="disclosure">We recorded the AI responses in advance so you can try the demo without installing anything.</p>
       </div>
       <div className="get-app">
         <DownloadApp />
-        <a href={guide} target="_blank" rel="noreferrer">Setup guide</a>
+        <SetupHelp />
       </div>
     </div>
-    <Oasis index={3} />
+    <Oasis stage="lush" restored />
   </main>;
 }
 
@@ -65,17 +84,17 @@ function Architecture() {
           <h2 id="architecture">How Task Garden works</h2>
           <button className="icon" aria-label="Close explanation" onClick={() => ref.current?.close()}><X /></button>
         </div>
-        <h3>Private app</h3>
+        <h3>In the Windows app</h3>
         <p>React sends a note to FastAPI. For speech, local whisper.cpp makes a transcript first.
           Ollama suggests structured tasks. Python validates the response and stores suggestions
           separately from approved tasks in SQLite.</p>
-        <h3>Public demo</h3>
+        <h3>In this walkthrough</h3>
         <p>The same two inference operations read prerecorded responses from this page instead
           of calling a server. The voice memo used a synthetic voice and {provenance.transcriber}.
-          Only fictional inputs are available. Your edits stay in this tab until reset or reload.</p>
+          The examples are fictional. Your edits stay in this tab until reset or reload.</p>
         <h3>What the model doesn’t decide</h3>
-        <p>You approve tasks. Code awards progress. This tour speeds up growth;
-          the private app also weighs effort, priority, streaks and overdue work. The recap uses
+        <p>You approve tasks. Code awards progress. The demo counts today’s completed tasks using the Windows app’s effort and priority values.
+          In the full app, streaks and overdue work also matter. The recap uses
           a separate sample week, not your clicks.</p>
         <details>
           <summary>Recording details</summary>
@@ -91,45 +110,55 @@ function Architecture() {
 function ReviewRow({ item, index, change }: {
   item: Draft; index: number; change: (draft: Draft) => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const title = useRef<HTMLInputElement>(null);
-  const label = item.title || `Suggestion ${index + 1}`;
   return (
     <li className={item.selected ? "" : "skipped"}>
       <div className="row">
-        <label className="select-task">
-          <input type="checkbox" aria-label={`Include ${label}`} checked={item.selected}
-            onChange={() => change({ ...item, selected: !item.selected })} />
-          <span className="task-name">{label}</span>
-        </label>
-        <span className={`priority ${item.priority}`}>{item.priority}</span>
-        <button className="icon" aria-label={`Edit ${label}`} aria-expanded={editing}
-          onClick={() => {
-            setEditing(!editing);
-            if (!editing) requestAnimationFrame(() => title.current?.select());
-          }}>
-          {editing ? <ChevronDown /> : <Pencil />}
-        </button>
+        <input aria-label={"Task title " + (index + 1)} type="text" value={item.title} maxLength={255}
+          disabled={!item.selected} aria-invalid={item.selected && !item.title.trim()}
+          onChange={event => change({ ...item, title: event.target.value })} />
+        <div className="decision" role="group" aria-label={"Suggestion " + (index + 1)}>
+          <button aria-pressed={item.selected} onClick={() => change({ ...item, selected: true })}>Keep</button>
+          <button aria-pressed={!item.selected} onClick={() => change({ ...item, selected: false })}>Reject</button>
+        </div>
       </div>
-      {editing && <div className="editor">
-        <label>Task title
-          <input ref={title} value={item.title} maxLength={255}
-            onChange={(event) => change({ ...item, title: event.target.value })} />
-        </label>
-        <label>Priority
-          <select value={item.priority} onChange={(event) => change({ ...item, priority: event.target.value as Draft["priority"] })}>
-            {priorities.map((value) => <option key={value}>{value}</option>)}
-          </select>
-        </label>
-        <label>Effort
-          <select value={item.effort} onChange={(event) => change({ ...item, effort: event.target.value as Draft["effort"] })}>
-            {efforts.map((value) => <option key={value}>{value}</option>)}
-          </select>
-        </label>
-        <small>Source: “{item.source_excerpt}” · {item.energy} energy</small>
-      </div>}
+      {item.selected && !item.title.trim() && <small>Enter a title or reject this suggestion.</small>}
+      <details>
+        <summary>{item.priority} priority, {item.effort} effort</summary>
+        <div className="editor">
+          <label>Priority
+            <select value={item.priority} onChange={event => change({ ...item, priority: event.target.value as Draft["priority"] })}>
+              {priorities.map(value => <option key={value}>{value}</option>)}
+            </select>
+          </label>
+          <label>Effort
+            <select value={item.effort} onChange={event => change({ ...item, effort: event.target.value as Draft["effort"] })}>
+              {efforts.map(value => <option key={value}>{value}</option>)}
+            </select>
+          </label>
+          <small>The model picked out “{item.source_excerpt}” from your note.</small>
+        </div>
+      </details>
     </li>
   );
+}
+
+function Note({ sample }: { sample: Sample }) {
+  return <div className="source">
+    <div className="note-title">{sample === "voice"
+      ? <><AudioLines />Night market transcript</> : <><FileText />Field guide launch note</>}</div>
+    <p>{examples[sample]}</p>
+  </div>;
+}
+
+function ProgressHeader({ step }: { step: Step }) {
+  const index = steps.indexOf(step);
+  return <div className="stepper">
+    <span>Step {index + 1} of {steps.length}</span>
+    <ol aria-label="Walkthrough progress">
+      {steps.map((name, i) => <li key={name} aria-current={i === index ? "step" : undefined}
+        className={i < index ? "passed" : ""}>{i < index && <Check aria-hidden="true" />}{name}</li>)}
+    </ol>
+  </div>;
 }
 
 function WeeklyPanel({ text, onReveal }: { text: string; onReveal: () => void }) {
@@ -137,7 +166,7 @@ function WeeklyPanel({ text, onReveal }: { text: string; onReveal: () => void })
   return (
     <>
       <div className="source">
-        <div className="eyebrow">Sample week · {period_label}</div>
+        <div className="eyebrow">{period_label}</div>
         <p>Biggest win: {representative_task_titles[0]}</p>
         <dl>
           <div><dt>Completed</dt><dd>{metrics.total_tasks_completed}</dd></div>
@@ -147,8 +176,7 @@ function WeeklyPanel({ text, onReveal }: { text: string; onReveal: () => void })
       </div>
       <h2><Sparkles />Weekly reflection</h2>
       {text ? <p role="status">{text}</p> : <>
-        <p className="hint">This reflection uses the sample week above, not your demo tasks.</p>
-        <button className="primary" onClick={onReveal}>Reveal reflection</button>
+        <button className="primary" onClick={onReveal}>Read the reflection</button>
       </>}
       <details>
         <summary>See the model input</summary>
@@ -159,139 +187,137 @@ function WeeklyPanel({ text, onReveal }: { text: string; onReveal: () => void })
 }
 
 function Walkthrough({ inference, reset }: { inference: InferenceProvider; reset: () => void }) {
-  const [page, go] = useState<Page>("Capture");
-  const [id, choose] = useState<Capture>("voice");
-  const [sessions, setSessions] = useState<Sessions>({});
-  const [preview, show] = useState<number>();
+  const [step, go] = useState<Step | "Recap">("Capture");
+  const [sample, setSample] = useState<Sample>("voice");
+  const [noteAdded, setNoteAdded] = useState(false);
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [reflection, reveal] = useState("");
-  const session = sessions[id];
-  const drafts = session?.drafts ?? [];
-  const selected = drafts.filter(draft => draft.selected);
-  const tasks = samples.flatMap(sample =>
-    (sessions[sample.id]?.tasks ?? []).map((task, i) => ({ task, i, source: sample.id })));
-  const done = tasks.filter(({ task }) => task.done).length;
-  const growth = tasks.length ? Math.floor(3 * done / tasks.length) : 0;
-  const stage = preview ?? growth;
   const heading = useRef<HTMLHeadingElement>(null);
+  const selected = drafts.filter(item => item.selected);
+  const garden = progress(tasks);
+  const voice = sample === "voice";
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
-  }, [page, id, !!session]);
-
-  function navigate(next: Page) {
-    show(undefined);
-    go(next);
-  }
+  }, [step]);
 
   async function extract() {
-    const { candidates } = await inference.extractEntry(id);
-    setSessions(current => ({ ...current, [id]: {
-      drafts: candidates.map(candidate => ({ ...candidate, selected: true })),
-    } }));
-  }
-
-  function edit(index: number, draft: Draft) {
-    setSessions({ ...sessions, [id]: { drafts: drafts.map((row, i) => index === i ? draft : row) } });
+    if (!drafts.length) {
+      const { candidates } = await inference.extractEntry(sample);
+      setDrafts(candidates.map(item => ({ ...item, selected: true })));
+    }
+    go("Review");
   }
 
   function approve() {
-    const added = selected.map(({ selected, ...row }) => ({ ...row, title: row.title.trim(), done: false }));
-    setSessions({ ...sessions, [id]: { drafts, tasks: added } });
-    navigate("Inbox");
+    const added = selected.map(({ selected, ...item }) => ({ ...item, title: item.title.trim(), done: false }));
+    setTasks([...tasks, ...added]);
+    if (!voice) setNoteAdded(true);
+    setDrafts([]);
+    go("Inbox");
   }
 
-  function toggle(source: Capture, index: number) {
-    const current = sessions[source];
-    if (!current?.tasks) return;
-    const tasks = current.tasks.map((row, i) => index === i ? { ...row, done: !row.done } : row);
-    setSessions({ ...sessions, [source]: { ...current, tasks } });
-  }
+  const title = {
+    Capture: voice ? "What do you need for the market?" : "What’s left before launch?",
+    Review: "Which tasks belong in your inbox?",
+    Inbox: "What have you finished?",
+    Garden: "Your garden at Sunstone Spring",
+    Recap: "What happened this week?",
+    Setup: "Try it with your own notes",
+  }[step];
 
-  const garden = page === "Garden";
-  const step = page === "Capture" ? (session ? 2 : 1) : page === "Inbox" ? 3 : 4;
-  const title = page === "Capture"
-    ? session?.tasks ? "Tasks added" : session ? "Review suggestions" : "Capture a thought"
-    : page === "Inbox" ? "Your inbox" : garden ? "Sunstone Spring" : "Weekly recap";
-  const other = id === "voice" ? "note" : "voice";
   return <>
     <header>
       <Brand />
-      <nav aria-label="Explore Task Garden">
-        {pages.map(({ name, Icon }) => <button key={name} aria-current={page === name ? "page" : undefined}
-          onClick={() => navigate(name)}><Icon />{name}</button>)}
-      </nav>
-      <button className="quiet" onClick={reset}><RotateCcw />Reset demo</button>
+      {step !== "Setup" && <SetupHelp />}
+      <button className="quiet" onClick={reset}><RotateCcw />Restart demo</button>
     </header>
-    <main className={garden ? "tour full" : "tour"}>
+    <main className={step === "Garden" ? "tour full" : "tour"}>
       <article>
-        <div className="eyebrow">{page === "Recaps" ? "Sample week" : "Walkthrough · " + step + " of 4"}</div>
+        {step !== "Recap" && <ProgressHeader step={step} />}
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
-        {page === "Capture" && <>
-          <div className="sample-tabs" role="group" aria-label="Sample notes">
-            {samples.map(({ id: key, Icon, label }) =>
-              <button key={key} aria-pressed={key === id} onClick={() => choose(key)}><Icon />{label}</button>)}
+        {step === "Capture" && <>
+          <p>{voice
+            ? "Imagine you’re getting a stall ready for tonight. You recorded this note on the way to the market."
+            : "This time you typed a note about a field guide you’re publishing. Your earlier tasks are still in your inbox."}</p>
+          <Note sample={sample} />
+          <p>{drafts.length
+            ? "Your edits are still here. Return to review when you’re ready."
+            : "Select Extract tasks to see what the model suggests. You’ll get to check each suggestion before it goes into your inbox."}</p>
+          <div className="actions">
+            <button className="primary" onClick={extract}><Sparkles />{drafts.length ? "Return to review" : "Extract tasks"}</button>
+            {!voice && <button className="quiet" onClick={() => go("Garden")}>Back to garden</button>}
           </div>
-          <div className="source">
-            <span className="eyebrow">{id === "voice" ? "Transcript · Night market" : "Typed note · Field guide"}</span>
-            <p>{examples[id]}</p>
-          </div>
-          {session?.tasks ? <button className="primary" onClick={() => navigate("Inbox")}>Open Inbox</button> :
-            !session ? <>
-              <p>See what the model picks out. You choose what goes into your inbox.</p>
-              <button className="primary" onClick={extract}><Sparkles />Extract tasks</button>
-            </> : <>
-              <p>Keep the tasks you want. Use the pencil to edit a suggestion.</p>
-              <ul>{drafts.map((item, index) => <ReviewRow key={id + index}
-                item={item} index={index} change={draft => edit(index, draft)} />)}</ul>
-              {id === "voice" && drafts[0]?.selected && drafts[0].title === "Order paper bags" &&
-                <aside>The model missed the corrected quantity.
-                  <button onClick={() => edit(0, { ...drafts[0], title: "Order 15 paper bags" })}>Use 15 bags</button>
-                </aside>}
-              <button className="primary" onClick={approve}
-                disabled={!selected.length || selected.some(item => !item.title.trim())}>
-                <Check />Add {selected.length} {selected.length === 1 ? "task" : "tasks"}
-              </button>
-            </>}
         </>}
-        {page === "Inbox" && (tasks.length ? <>
-          <p role="status">{done} of {tasks.length} complete. {done === tasks.length
-            ? "Your garden is in full bloom." : "Check off a task to see the spring change."}</p>
-          <ul>{tasks.map(({ task, i, source }) => <li key={source + i}>
-            <label className="select-task">
-              <input type="checkbox" checked={task.done} onChange={() => toggle(source, i)} />
-              <span className="task-name">{task.title}</span>
-            </label>
-          </li>)}</ul>
-          <button className="primary" onClick={() => navigate("Garden")}><Sprout />View garden</button>
-        </> : <>
-          <p>Your inbox is empty. Review a sample note to add your first tasks.</p>
-          <button className="primary" onClick={() => navigate("Capture")}>Open Capture</button>
-        </>)}
-        {garden && <div className="garden-caption">
-          <p role="status">{preview !== undefined ? "Preview" : "Your garden"} · {sunstone[stages[stage]].label}</p>
-          {preview !== undefined && <button onClick={() => show(undefined)}>Back to my garden</button>}
-          {done < tasks.length ? <button className="primary" onClick={() => navigate("Inbox")}>Finish tasks</button> :
-            !tasks.length ? <button className="primary" onClick={() => navigate("Capture")}>Start with a note</button> :
-              <button className="primary" onClick={() => navigate("Recaps")}>Explore a sample week</button>}
-        </div>}
-        {page === "Recaps" && <>
+        {step === "Review" && <>
+          <Note sample={sample} />
+          <p>{voice
+            ? "How many bags did you settle on? Check the transcript and edit the first title to include the right quantity."
+            : "The map matters most. Open the priority under a title to adjust it, or edit the title directly."}</p>
+          <ul className="suggestions">{drafts.map((item, index) => <ReviewRow key={index} item={item} index={index}
+            change={draft => setDrafts(drafts.map((row, i) => i === index ? draft : row))} />)}</ul>
+          <p>{selected.length ? "Reject anything you don’t need. Select Add Tasks to put the rest in your inbox."
+            : "Choose Keep on at least one suggestion to add it to your inbox."}</p>
+          <div className="actions">
+            <button className="primary" disabled={!selected.length || selected.some(item => !item.title.trim())} onClick={approve}>
+              <Inbox />Add Tasks
+            </button>
+            <button className="quiet" onClick={() => go("Capture")}>Back to note</button>
+          </div>
+        </>}
+        {step === "Inbox" && <>
+          <p>Check off an errand as if you’d just finished it. Each completed task earns points that help restore the spring.</p>
+          <ul className="tasks">{tasks.map((task, index) => (
+            <li key={index}>
+              <label className="select-task">
+                <input type="checkbox" checked={task.done}
+                  onChange={() => setTasks(tasks.map((row, i) => i === index ? { ...row, done: !row.done } : row))} />
+                <span className="task-name">{task.title}</span>
+              </label>
+            </li>
+          ))}</ul>
+          <p role="status">{garden.done
+            ? "You’ve earned " + garden.xp + " XP. Open your garden to see what’s growing, or uncheck a task to reopen it."
+            : "Your garden starts dry. Finish a task to bring back the first pool of water."}</p>
+          <button className="primary" disabled={!garden.done} onClick={() => go("Garden")}><Sprout />View garden</button>
+        </>}
+        {step === "Garden" && <>
+          <p>{garden.stage === "recovering"
+            ? "Water has returned to the basin. As you finish more tasks, new plants will take root along the bank."
+            : garden.stage === "healthy" ? "Plants are spreading along the bank. More work will help the spring bloom."
+            : "The spring is in bloom. There’s still room for more plants to grow."}</p>
+          <div className="actions">
+            <button className="primary" onClick={() => go("Setup")}>Set up my own garden</button>
+            <button className="quiet" onClick={() => go("Inbox")}>Back to Inbox</button>
+          </div>
+        </>}
+        {step === "Recap" && <>
+          <p>Here’s a separate example from a week spent preparing the field guide. Read the totals, then see how the model sums up the week.</p>
           <WeeklyPanel text={reflection} onReveal={async () => {
             const result = await inference.generateRecapNarrative("week");
             reveal(result.narrative_text ?? "");
           }} />
-          {!sessions[other]?.tasks && <button className="quiet" onClick={() => {
-            choose(other);
-            navigate("Capture");
-          }}>Try the {other === "voice" ? "voice memo" : "launch note"}</button>}
+          <button className="quiet" onClick={() => go("Garden")}>Back to garden</button>
+        </>}
+        {step === "Setup" && <>
+          <SetupInstructions />
+          <button className="quiet" onClick={() => go("Garden")}>Back to garden</button>
         </>}
       </article>
-      <Oasis index={stage} onPreview={garden ? show : undefined} />
+      <Oasis stage={garden.stage} restored={garden.restored} progress={step === "Garden" ? garden : undefined} />
     </main>
     <footer>
-      <span>Fictional examples · Prerecorded AI</span>
       <Architecture />
-      <DownloadApp />
+      {step === "Garden" && <>
+        {!noteAdded && <button className="quiet" onClick={() => {
+          setSample("note");
+          go("Capture");
+        }}><FileText />Try a typed note</button>}
+        <button className="quiet" onClick={() => go("Recap")}><BookOpen />Explore a weekly recap</button>
+      </>}
+      {step !== "Setup" && <DownloadApp />}
     </footer>
   </>;
 }
